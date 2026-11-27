@@ -1,8 +1,51 @@
 # Panduan Instalasi — Reward Content Reels SHAHIB IbadTour
 
-**Member Portal, Leaderboard & Admin Console** · versi 1.0.0
+**Member Portal, Leaderboard & Admin Console** · versi 1.1.0
 
 Panduan ini ditulis untuk orang yang **belum pernah** memakai Apps Script atau GitHub. Ikuti urutannya dari atas ke bawah, satu langkah demi satu langkah. Total waktu kira-kira 45–60 menit.
+
+> **Sudah memasang v1.0.0?** Lompat ke bagian **Update dari v1.0.0 ke v1.1.0** tepat di bawah ini. Data, akun, dan pengaturan Anda tetap aman.
+
+---
+
+## Update dari v1.0.0 ke v1.1.0 (±10 menit)
+
+### Apa yang baru
+- **Tampilan desktop dirapikan.** Halaman Masuk dua kolom, pita hitam atas memudar halus (tidak terpotong), dan tab ganda "Tugas / Leaderboard" disembunyikan di desktop karena menu atas sudah ada.
+- **Dialog Lapor Reels** di tablet & desktop tampil di tengah (lebar 600 px). Gaya bottom sheet hanya di HP. Halaman di belakang dialog tidak ikut bergulir lagi, jadi tidak ada scrollbar ganda.
+- **Tombol 🚀 Lapor di desktop** jadi bulat kecil di tepi kanan; labelnya muncul saat kursor di atasnya. Kartu diberi jalur aman supaya tidak tertutup. Notifikasi (toast) di desktop pindah ke kanan atas.
+- **Perbaikan:**
+  - topbar tetap tajam saat digulir;
+  - tombol × ganda di kolom pencarian dihapus;
+  - Leaderboard Bulan/Minggu kini memuat cepat, punya tampilan kosong yang rapi, dan hanya menampilkan member yang punya poin di periode itu;
+  - tombol "Tampilkan Semua" + "Ringkas";
+  - periode default mengikuti pengaturan;
+  - badge Tier terbaca jelas di latar gelap;
+  - odometer saldo dibaca "25 Poin" oleh pembaca layar.
+- **Saldo Poin Aktif vs Total Poin Syiar** dibedakan di semua halaman:
+  - **Saldo** = untuk tukar hadiah;
+  - **Total Poin Syiar** = untuk peringkat;
+  - Saldo = Total − yang sudah ditukar.
+- **Fitur baru: Gambar Latar Portal.** Diatur Superadmin di menu Tampilan & Klasemen (lihat E6).
+
+### Langkah update
+1. **Apps Script:** buka proyek Anda. Ganti seluruh isi **`Kode.gs`**, **`Layanan.gs`**, dan **`Setup.gs`** dengan berkas baru, lalu Simpan. `Notifikasi.gs`, `Import.gs`, dan `appsscript.json` tidak berubah, tetapi boleh ikut ditimpa.
+2. **Disarankan:** jalankan sekali fungsi **`setupAppEnvironment`**. Fungsi ini menambah baris pengaturan gambar latar dan folder **🖼️ Aset Tampilan** di Drive. Data, sandi, dan rahasia tidak ditimpa. Kalau dilewati, semuanya tetap dibuat otomatis saat pertama dipakai.
+3. **Wajib:** **Terapkan → Kelola deployment → ✏️ Edit → Versi: Versi baru → Terapkan.** URL `/exec` tetap sama.
+4. **Frontend:** salin semua berkas dari ZIP baru ke folder repo Anda dan timpa yang lama, **kecuali `js/config.js`** (biarkan milik Anda yang berisi URL `/exec`). Lalu di PowerShell pada folder itu:
+   ```bash
+   git add .
+   git commit -m "Update v1.1.0"
+   git push
+   ```
+5. Tunggu 1–2 menit, buka portal, lalu tekan **Ctrl + Shift + R**.
+
+**Cek hasil:**
+- Di desktop, halaman Masuk tampil dua kolom.
+- Di Admin, menu **Tampilan & Klasemen** punya bagian **Gambar Latar Portal**.
+- Kalau muncul pesan *"Aksi tidak dikenal … Backend Apps Script belum diperbarui"*, langkah 3 belum dilakukan.
+
+> 💡 Teks catatan di atas leaderboard (`LB_INFO`) Anda tetap memakai kalimat lama. Kalau ingin selaras dengan istilah baru, ubah di **Tampilan & Klasemen → Catatan di atas daftar**, misalnya: *"Peringkat memakai Total Poin Syiar sepanjang masa. Menukar hadiah memakai Saldo Poin Aktif, jadi peringkat Anda tidak turun."*
 
 ---
 
@@ -261,6 +304,20 @@ Yang terhapus hanya baris bertanda *Demo* (member, materi, laporan, penyesuaian,
 
 Poin **dikunci saat laporan disetujui**, jadi perubahan pengaturan tidak mengubah riwayat.
 
+### E6. Gambar latar portal (opsional)
+Login Superadmin → **Tampilan & Klasemen** → bagian **Gambar Latar Portal Member**:
+1. **Gambar utama (semua halaman):** klik **Unggah** untuk memilih foto dari komputer/HP, atau tempel link Google Drive / `https://`.
+   - Foto otomatis dikompres lalu disimpan di folder Drive **🖼️ Aset Tampilan** dengan akses "Siapa saja yang memiliki link".
+   - Ukuran ideal 1920×800 px, landscape.
+2. **Ornamen pola:** pilih pola emas bawaan, pola kustom (PNG transparan), atau tanpa pola.
+3. **Lapisan gelap:** geser 0–90%. Nilai 50–65% biasanya paling nyaman dibaca.
+4. **Gambar khusus per halaman** (opsional): Masuk, Tugas, Peringkat, Reward, Buku Kas, Profil. Kosong = ikut gambar utama.
+5. Lihat **Pratinjau halaman** di sebelah kanan, lalu klik **Simpan Tampilan**.
+
+Gambar mengisi pita gelap di bagian atas setiap halaman dan memudar halus ke latar. Kalau semua kolom dikosongkan, portal kembali memakai gradien hitam bawaan. Link yang tidak aman (bukan Drive/https/`assets/`) otomatis ditolak.
+
+> Memakai link Drive milik orang lain? Pastikan file itu dibagikan "Siapa saja yang memiliki link". Kalau tidak, gambar tidak tampil untuk member.
+
 ---
 
 ## Bagian F — Alur pemakaian harian
@@ -287,7 +344,7 @@ Disimpan **hanya** di Script Properties (Apps Script → ⚙️ Setelan Proyek �
 | `SESSION_SECRET` | Kunci tanda tangan sesi admin & Magic Link (dibuat otomatis) |
 | `ADM_PW_<username>` | Hash + salt sandi admin (sandi asli tidak pernah disimpan) |
 | `FONNTE_TOKEN` | Token WhatsApp (diisi dari dashboard) |
-| `SPREADSHEET_ID`, `ROOT_FOLDER_ID`, `FOLDER_*` | ID database & folder |
+| `SPREADSHEET_ID`, `ROOT_FOLDER_ID`, `FOLDER_*` | ID database & folder (termasuk `FOLDER_ASET` untuk gambar latar) |
 
 Aturan penting:
 - **Jangan** menambah editor proyek Apps Script sembarangan, karena editor bisa melihat Script Properties. Untuk tim, cukup buat akun di menu **Akun Admin**.
@@ -348,7 +405,9 @@ Tunggu 1–2 menit. Bila browser masih menampilkan versi lama, tekan **Ctrl + Sh
 | Video tidak bisa diunduh member | File Drive belum dibagikan "Siapa saja yang memiliki link" |
 | Data yang diedit langsung di Sheets belum muncul | Tunggu ±10 menit, atau jalankan `bersihkanCache` |
 | Setelah update kode, perilaku masih lama | Deployment belum dibuat **Versi baru** (Bagian H) |
+| "Aksi tidak dikenal … Backend Apps Script belum diperbarui" | Tampilan sudah versi baru, server belum. Tempel `.gs` terbaru → **Kelola deployment → Edit → Versi baru** |
+| Gambar latar tidak muncul | File Drive belum dibagikan "Siapa saja yang memiliki link", atau link bukan gambar. Cek kotak kecil di sebelah kolom (bergaris merah = link tidak valid) |
 
 ---
 
-*Reward Content Reels SHAHIB IbadTour · GAS REST API + GitHub Pages · v1.0.0*
+*Reward Content Reels SHAHIB IbadTour · GAS REST API + GitHub Pages · v1.1.0*

@@ -14,9 +14,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/responsif.css?v=1.0.0">
-  <link rel="stylesheet" href="css/tema.css?v=1.0.0">
-  <link rel="stylesheet" href="css/member.css?v=1.0.0">
+  <link rel="stylesheet" href="css/responsif.css?v=1.1.0">
+  <link rel="stylesheet" href="css/tema.css?v=1.1.0">
+  <link rel="stylesheet" href="css/member.css?v=1.1.0">
   <script>try{var t=localStorage.getItem('rr_tema')||'otomatis';if(t==='otomatis')t=matchMedia('(prefers-color-scheme: dark)').matches?'gelap':'terang';document.documentElement.dataset.tema=t;document.documentElement.dataset.animasi=localStorage.getItem('rr_animasi')||'normal';}catch(e){}window.APP_JENIS='member';</script>
 </head>
 <body class="portal" data-judul="Portal Member">
@@ -64,7 +64,8 @@
 
   <main class="isi-m" id="isi" tabindex="-1"></main>
 
-  <button type="button" class="fab riak-on" id="fab" hidden><span class="halo"></span><svg class="ik"><use href="#i-rocket"/></svg><span id="fab-teks">Lapor Reels Hari Ini</span></button>
+  <button type="button" class="fab riak-on" id="fab" hidden><span class="halo"></span><svg class="ik" aria-hidden="true"><use href="#i-rocket"/></svg><span id="fab-teks">Lapor Reels Hari Ini</span></button>
+  <span class="fab-label" id="fab-label" aria-hidden="true">Lapor Reels Hari Ini</span>
 
   <nav class="bawah-nav" id="nav-bawah" aria-label="Navigasi cepat">
     <a href="#/tugas" data-menu="tugas"><svg class="ik"><use href="#i-video"/></svg><span>Tugas</span></a>
@@ -78,11 +79,11 @@
   <div class="toast-wadah" id="toast" aria-live="polite"></div>
   <noscript><div style="padding:24px">Portal ini membutuhkan JavaScript.</div></noscript>
 
-  <script src="js/config.js?v=1.0.0" defer></script>
-  <script src="js/ikon.js?v=1.0.0" defer></script>
-  <script src="js/responsif.js?v=1.0.0" defer></script>
-  <script src="js/data.js?v=1.0.0" defer></script>
-  <script src="js/bantu.js?v=1.0.0" defer></script>
-  <script src="js/member.js?v=1.0.0" defer></script>
+  <script src="js/config.js?v=1.1.0" defer></script>
+  <script src="js/ikon.js?v=1.1.0" defer></script>
+  <script src="js/responsif.js?v=1.1.0" defer></script>
+  <script src="js/data.js?v=1.1.0" defer></script>
+  <script src="js/bantu.js?v=1.1.0" defer></script>
+  <script src="js/member.js?v=1.1.0" defer></script>
 </body>
 </html>

@@ -17,7 +17,15 @@
     return '<span class="chip ' + p[0] + '">' + (p[1] ? ik(p[1]) : '') + e(st) + '</span>';
   }
   function sumberLabel(s, poin) { return s === 'promo' ? '🔥 Promo ' + poin + '×' : s === 'override' ? '⭐ Poin Spesial' : 'Standar'; }
-  function pilPoin(n, kelas) { return '<span class="pil-poin ' + (kelas || '') + '"><span class="koin">' + ik('koin') + '</span><span class="angka">' + F.angka(n) + '</span>&nbsp;Poin</span>'; }
+  function pilPoin(n, kelas, label) { return '<span class="pil-poin ' + (kelas || '') + '"><span class="koin">' + ik('koin') + '</span><span class="angka">' + F.angka(n) + '</span>&nbsp;' + (label || 'Poin') + '</span>'; }
+  /* awal periode leaderboard (WIB) untuk keterangan Bulan Ini / Minggu Ini */
+  function awalPeriode(per) {
+    var h = F.hariIniWIB();
+    if (per === 'bulan') return h.slice(0, 8) + '01';
+    var d = new Date(h + 'T12:00:00Z'), dow = (d.getUTCDay() + 6) % 7;      // 0 = Senin
+    return new Date(d.getTime() - dow * 86400000).toISOString().slice(0, 10);
+  }
+  function periodeAwal() { var a = (API.lihatCache('pub.boot', {}) || {}).app || {}; return ['semua', 'bulan', 'minggu'].indexOf(a.LB_PERIODE_DEFAULT) > -1 ? a.LB_PERIODE_DEFAULT : 'semua'; }
   function isVideoFile(u) { return /\.(mp4|webm|mov)(\?|$)/i.test(u || ''); }
   function driveId(u) { var m = String(u || '').match(/\/d\/([A-Za-z0-9_-]{20,})/) || String(u || '').match(/[?&]id=([A-Za-z0-9_-]{20,})/); return m ? m[1] : ''; }
 
@@ -38,8 +46,9 @@
     if (b && b.offsetWidth) { pil.style.width = b.offsetWidth + 'px'; pil.style.transform = 'translateX(' + (b.offsetLeft - 4) + 'px)'; }
   }
   function pasangShell() {
-    var tb = qs('#topbar'), gulir = function () { tb.classList.toggle('tergulir', W.scrollY > 10); };
-    W.addEventListener('scroll', gulir, { passive: true }); gulir();
+    var tb = qs('#topbar'), gulir = function () { tb.classList.toggle('tergulir', (W.pageYOffset || D.documentElement.scrollTop || D.body.scrollTop || 0) > 10); };
+    W.addEventListener('scroll', gulir, { passive: true }); D.addEventListener('scroll', gulir, { passive: true, capture: true }); gulir();
+    pasangShell.gulir = gulir;
     qs('#btn-tema').onclick = function () { R.Tema.alih(); };
     qsa('#seg-utama button').forEach(function (b) { b.onclick = function () { MR.Router.ke(b.dataset.ke); }; });
     W.addEventListener('resize', MR.U.debounce(function () { if (MR.Router.sekarang) geserSeg(MR.Router.sekarang.id); }, 120));
@@ -61,11 +70,14 @@
   }
   function aturFab(b) {
     var fab = qs('#fab'), m = b && b.materi && b.materi[0], ok = MR.Router.sekarang && MR.Router.sekarang.id === 'tugas' && m && m.terbuka && (!m.laporan || m.laporan.status === 'Ditolak');
-    fab.hidden = !ok;
-    if (ok) qs('#fab-teks').textContent = m.laporan ? 'Perbaiki & Lapor Ulang' : 'Lapor Reels (+' + m.poin + ' Poin)';
+    fab.hidden = !ok; D.body.classList.toggle('ada-fab', !!ok);
+    if (ok) { var teks = m.laporan ? 'Perbaiki & Lapor Ulang' : 'Lapor Reels (+' + m.poin + ' Poin)'; qs('#fab-teks').textContent = teks; qs('#fab-label').textContent = '🚀 ' + teks; }
   }
   MR.Router.saatAktif = function (r) {
     MR.Shell.aktifkan(r.id);
+    R.latar(r.id); D.body.classList.toggle('tamu', !Sesi.token);
+    if (r.id !== 'tugas') D.body.classList.remove('ada-fab');
+    if (pasangShell.gulir) requestAnimationFrame(pasangShell.gulir);
     var seg = qs('#seg-wadah'), tampil = r.id === 'tugas' || r.id === 'peringkat';
     seg.hidden = !tampil; if (tampil) requestAnimationFrame(function () { geserSeg(r.id); });
     if (r.id !== 'tugas') qs('#fab').hidden = true;
@@ -94,8 +106,9 @@
     return '<section class="k profil-k masuk" aria-label="Ringkasan member"><div class="sapa">' + avatar(me.inisial, 'emas', me.tier) +
       '<div class="tumbuh"><h2>Halo, ' + e(String(me.nama).split(' ').filter(function (w) { return !/^(H|Hj|Ust|M)\.?$/i.test(w); })[0] || me.nama) + ' <span aria-hidden="true">👋</span></h2>' +
       '<button type="button" class="ganti" data-a="ganti">Bukan Anda? Ganti Akun ' + ik('panah-kanan', 'kecil') + '</button></div><span class="tier ' + e(me.tier) + '">' + ik('medali', 'kecil') + e(me.tier) + '</span></div>' +
-      '<div class="statistik"><div class="stat"><span class="label-kecil">' + ik('koin') + 'Saldo Poin Aktif</span><div class="nilai"><span class="besar angka">' + R.Odo.html(p.saldo) + '</span><small>Poin</small></div></div>' +
-      '<div class="stat emas"><span class="label-kecil">' + ik('piala') + 'Peringkat</span><div class="nilai"><span class="besar angka">#' + (b.rank.posisi || '-') + '</span><small>dari ' + F.angka(b.rank.dari) + '</small></div></div></div>' +
+      '<div class="statistik"><div class="stat"><span class="label-kecil">' + ik('koin') + 'Saldo Poin Aktif</span><div class="nilai"><span class="besar angka">' + R.Odo.html(p.saldo) + '</span><small>Poin</small></div><span class="ket">Bisa ditukar hadiah</span></div>' +
+      '<div class="stat emas"><span class="label-kecil">' + ik('piala') + 'Total Poin Syiar</span><div class="nilai"><span class="besar angka" aria-label="' + p.total + ' Poin">' + F.angka(p.total) + '</span><small>Poin</small></div><span class="ket">Peringkat <b>#' + (b.rank.posisi || '-') + '</b> dari ' + F.angka(b.rank.dari) + '</span></div></div>' +
+      '<p class="poin-jelas">' + ik('info') + '<span>' + (p.ditukar ? '<b>Saldo Aktif ' + F.angka(p.saldo) + '</b> = Total Poin Syiar ' + F.angka(p.total) + ' − sudah ditukar ' + F.angka(p.ditukar) + '. ' : '<b>Saldo Aktif</b> dipakai untuk tukar hadiah, <b>Total Poin Syiar</b> menentukan peringkat. ') + 'Menukar hadiah tidak menurunkan peringkat.</span></p>' +
       tgt + '<div class="dua-tombol"><a class="btn" href="#/riwayat">' + ik('buku') + 'Buku Kas Poin</a><a class="btn" href="#/reward">' + ik('hadiah') + 'Katalog Hadiah</a></div></section>';
   }
   function statusHtml(m) {
@@ -270,11 +283,14 @@
   MR.Router.daftar('peringkat', {
     judul: 'Peringkat', kerangka: 'tabel',
     render: function (ctx) {
-      var per = ctx.st.periode || 'semua';
+      var per = ctx.st.periode || (ctx.st.periode = periodeAwal());
       var meBoot = BOOT || (Sesi.token ? API.lihatCache('member.boot', {}) : null);
       return API.Q('pub.leaderboard', { periode: per }, { segar: 45000 }).then(function (lb) {
         if (ctx.basi()) return;
-        var k = meBoot && meBoot.me ? meBoot.me.k : null, top = lb.rows.slice(0, 3), sisa = lb.rows.slice(3), batas = ctx.st.semua ? sisa.length : 7;
+        /* Bulan/Minggu: hanya yang benar-benar punya poin di periode itu (nilai 0 tidak naik podium) */
+        var rows = per === 'semua' ? lb.rows : lb.rows.filter(function (r) { return r.poin > 0; });
+        var k = meBoot && meBoot.me ? meBoot.me.k : null, top = rows.slice(0, 3), sisa = rows.slice(3), batas = ctx.st.semua ? sisa.length : 7;
+        var namaPer = per === 'bulan' ? 'bulan ini' : per === 'minggu' ? 'minggu ini' : '';
         var urut = [top[1], top[0], top[2]], kelas = ['r2', 'r1', 'r3'];
         var podium = '<div class="podium' + (ctx.st.sudahAnim ? '' : ' anim') + '">' + urut.map(function (r, i) {
           if (!r) return '<div></div>';
@@ -284,31 +300,50 @@
             '<div class="tumpu"><span class="besar">' + r.rank + '</span>' + pilPoin(r.poin, i === 1 ? '' : 'kecil') + '</div></div>';
         }).join('') + '</div>';
         ctx.st.sudahAnim = true;
-        var saya = lb.rows.filter(function (r) { return r.k === k; })[0];
+        var kosong = '<div class="lb-kosong"><span class="bulat">' + ik(per === 'minggu' ? 'api' : per === 'bulan' ? 'kalender' : 'piala') + '</span>' +
+          '<h3>Belum ada Poin Syiar ' + (namaPer || 'yang tercatat') + '</h3>' +
+          '<p>' + (per === 'semua' ? 'Peringkat muncul setelah laporan pertama disetujui admin.' : 'Dihitung dari laporan yang disetujui sejak ' + e(F.tgl(awalPeriode(per))) + '. Lapor Reels hari ini dan jadilah yang pertama naik podium!') + '</p>' +
+          (per !== 'semua' ? '<button type="button" class="btn emas kecil" data-a="periode" data-p="semua">' + ik('mahkota') + 'Lihat Semua Waktu</button>' : '') + '</div>';
+        var saya = rows.filter(function (r) { return r.k === k; })[0];
         var daftar = sisa.slice(0, batas).map(function (r, i) {
           return '<div class="lb-baris' + (r.k === k ? ' saya' : '') + '" id="lb-' + e(r.k) + '" style="animation-delay:' + Math.min(i, 10) * 35 + 'ms"><span class="r">' + r.rank + '</span>' + avatar(r.inisial, r.k === k ? 'emas' : 'terang') +
             '<div class="tumbuh"><b>' + e(r.nama) + (r.k === k ? ' <span class="chip hitam">Anda</span>' : '') + '</b><small>' + e(r.kota) + (r.kota ? ' · ' : '') + F.angka(r.lap) + ' laporan</small></div>' + pilPoin(r.poin, 'terang kecil') + '</div>';
         }).join('');
+        var tombol = sisa.length > 7 ? (ctx.st.semua
+          ? '<button type="button" class="btn lebar hantu" data-a="ringkas" style="margin-top:6px">Ringkas ke 10 Besar ' + ik('atas') + '</button>'
+          : '<button type="button" class="btn lebar hantu" data-a="semua" style="margin-top:6px">Tampilkan Semua (' + F.angka(rows.length) + ' Peringkat) ' + ik('bawah') + '</button>') : '';
+        var info = per === 'semua' ? (lb.info || 'Peringkat memakai Total Poin Syiar sepanjang masa. Menukar hadiah tidak menurunkan peringkat Anda.')
+          : 'Menampilkan Poin Syiar yang diperoleh ' + namaPer + ' (sejak ' + F.tgl(awalPeriode(per)) + ').';
         ctx.el.innerHTML = '<div class="lb-wadah"><section class="hero-hitam lb-hero-k" style="padding:18px 14px 0">' +
-          '<div class="lb-filter"><div class="chips" role="tablist">' + [['semua', 'Semua Waktu', 'mahkota'], ['bulan', 'Bulan Ini', 'kalender'], ['minggu', 'Minggu Ini', 'api']].map(function (x) {
-            return '<button type="button" data-a="periode" data-p="' + x[0] + '" class="' + (per === x[0] ? 'aktif' : '') + '">' + ik(x[2]) + x[1] + '</button>'; }).join('') + '</div></div>' +
-          (top.length ? podium : '<div style="padding:30px 0 40px">' + MR.UI.kosong('Belum ada poin di periode ini', 'Jadilah yang pertama naik podium!') + '</div>') + '</section>' +
-          '<div class="lb-info">' + ik('info') + '<span>' + e(lb.info || 'Peringkat dihitung dari total poin sepanjang masa. Klaim reward tidak menurunkan peringkat Anda.') + '</span></div>' +
-          (sisa.length ? '<section class="k lb-daftar">' + daftar + (sisa.length > batas ? '<button type="button" class="btn lebar hantu" data-a="semua" style="margin-top:6px">Tampilkan ' + Math.min(50, lb.rows.length) + ' Besar Syiar ' + ik('bawah') + '</button>' : '') + '</section>' : '') +
+          '<div class="lb-filter"><div class="chips" role="tablist" aria-label="Periode peringkat">' + [['semua', 'Semua Waktu', 'mahkota'], ['bulan', 'Bulan Ini', 'kalender'], ['minggu', 'Minggu Ini', 'api']].map(function (x) {
+            return '<button type="button" role="tab" aria-selected="' + (per === x[0]) + '" data-a="periode" data-p="' + x[0] + '" class="' + (per === x[0] ? 'aktif' : '') + '">' + ik(x[2]) + x[1] + '</button>'; }).join('') + '</div></div>' +
+          (top.length ? podium : kosong) + '</section>' +
+          '<div class="lb-info">' + ik('info') + '<span>' + e(info) + '</span></div>' +
+          (rows.length ? '<div class="lb-legenda"><span>' + ik('piala') + 'Peringkat = Total Poin Syiar</span><span>' + ik('koin') + 'Tukar hadiah = Saldo Poin Aktif</span></div>' : '') +
+          (sisa.length ? '<section class="k lb-daftar">' + daftar + tombol + '</section>' : '') +
           '<p class="kutipan">' + e((meBoot && meBoot.app && meBoot.app.KUTIPAN) || '"Sebaik-baik manusia adalah yang paling bermanfaat bagi sesama manusia."') + '</p>' +
           (!Sesi.token ? '<section class="k" style="margin-top:16px;text-align:center"><b>Anda member SHAHIB?</b><p class="redup" style="font-size:13px;margin:6px 0 12px">Masuk untuk melihat posisi & poin Anda.</p><a class="btn emas" href="#/masuk">' + ik('user') + 'Masuk Portal Member</a></section>' : '') + '</div>';
         ctx.aksi({
-          periode: function (t) { ctx.st.periode = t.dataset.p; ctx.st.semua = false; ctx.st.sudahAnim = false; MR.Router.tampilkan({ diam: true }); },
-          semua: function () { ctx.st.semua = true; MR.Router.tampilkan({ diam: true }); }
+          periode: function (t) {
+            if (t.dataset.p === per) return;
+            qsa('.lb-filter button', ctx.el).forEach(function (b) { var ya = b.dataset.p === t.dataset.p; b.classList.toggle('aktif', ya); b.setAttribute('aria-selected', ya); if (ya) b.setAttribute('aria-busy', 'true'); });
+            ctx.st.periode = t.dataset.p; ctx.st.semua = false; ctx.st.sudahAnim = false;
+            MR.Router.tampilkan({ diam: true, bingkai: true });
+          },
+          semua: function () { ctx.st.semua = true; MR.Router.tampilkan({ diam: true }); },
+          ringkas: function () { ctx.st.semua = false; MR.Router.tampilkan({ diam: true }); var d = qs('.lb-daftar'); if (d) d.scrollIntoView({ behavior: MR.U.gerakDikurangi() ? 'auto' : 'smooth', block: 'start' }); }
         });
         ctx.nanti(function () {
+          /* periode lain disiapkan di latar → pindah filter terasa instan */
+          API.prefetch(['semua', 'bulan', 'minggu'].filter(function (x) { return x !== per; }).map(function (x) { return ['pub.leaderboard', { periode: x }]; }));
           var lama = qs('#posisi-saya'); if (lama) lama.remove();
           if (!meBoot || !meBoot.me) return;
           var rank = saya ? saya.rank : (per === 'semua' ? meBoot.rank.posisi : null), poin = saya ? saya.poin : (per === 'semua' ? meBoot.poin.total : null);
           var bar = D.createElement('div'); bar.className = 'posisi-saya'; bar.id = 'posisi-saya';
-          bar.innerHTML = avatar(meBoot.me.inisial, 'emas') + '<div class="tumbuh"><b>Peringkat Anda: <span class="angka">#' + (rank || '-') + '</span></b><small>' + (poin != null ? 'Total ' + F.angka(poin) + ' Poin ' + (per === 'semua' ? 'Diperoleh' : per === 'bulan' ? 'Bulan Ini' : 'Minggu Ini') : 'Belum ada poin di periode ini') + '</small></div>' +
+          bar.innerHTML = avatar(meBoot.me.inisial, 'emas') + '<div class="tumbuh"><b>Peringkat Anda: <span class="angka">#' + (rank || '-') + '</span></b><small>' + (poin != null ? F.angka(poin) + ' Poin Syiar ' + (per === 'semua' ? '(total)' : namaPer) : 'Belum ada poin ' + namaPer) + '</small></div>' +
             '<button type="button" class="btn emas kecil">Lihat Posisi ' + ik('navigasi') + '</button>';
           D.body.appendChild(bar);
+          var wadah = qs('.lb-wadah', ctx.el); if (wadah) wadah.classList.add('ada-bar');
           qs('button', bar).onclick = function () {
             var row = saya && qs('#lb-' + CSS.escape(saya.k));
             if (!row && saya && saya.rank > 3) { ctx.st.semua = true; MR.Router.tampilkan({ diam: true }); setTimeout(function () { var r2 = qs('#lb-' + CSS.escape(saya.k)); if (r2) r2.scrollIntoView({ behavior: MR.U.gerakDikurangi() ? 'auto' : 'smooth', block: 'center' }); }, 150); return; }
@@ -329,9 +364,10 @@
         if (ctx.basi()) return;
         var fl = ctx.st.filter || 'semua', siap = d.rewards.filter(function (r) { return r.bisa; }), kunci = d.rewards.filter(function (r) { return !r.bisa; });
         var tampil = fl === 'siap' ? siap : fl === 'kunci' ? kunci : d.rewards;
-        ctx.el.innerHTML = '<section class="hero-hitam saldo-hero masuk"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="label-kecil" style="color:var(--emas-terang)">Tabungan Hadiah</span><span class="tier ' + e(d.tier) + '">' + ik('medali', 'kecil') + 'Tier ' + e(d.tier) + '</span></div>' +
-          '<div class="nilai"><span class="besar angka emas-padat">' + R.Odo.html(d.saldo) + '</span><span style="font-weight:700;color:rgba(244,239,230,.8)">Poin Aktif</span></div>' +
-          '<p class="catat">' + ik('perisai') + 'Peringkat Leaderboard #' + (d.rank || '-') + ' tetap aman saat menukar poin.</p></section>' +
+        ctx.el.innerHTML = '<section class="hero-hitam saldo-hero masuk"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="label-kecil" style="color:var(--emas-terang)">Saldo Poin Aktif · untuk tukar hadiah</span><span class="tier ' + e(d.tier) + '">' + ik('medali', 'kecil') + 'Tier ' + e(d.tier) + '</span></div>' +
+          '<div class="nilai"><span class="besar angka emas-padat">' + R.Odo.html(d.saldo) + '</span><span style="font-weight:700;color:rgba(244,239,230,.8)">Poin</span></div>' +
+          '<span class="poin-total">' + ik('piala', 'kecil') + 'Total Poin Syiar <b>' + F.angka(d.total) + '</b> · Peringkat #' + (d.rank || '-') + '</span>' +
+          '<p class="catat">' + ik('perisai') + 'Menukar hadiah memakai Saldo Aktif. Total Poin Syiar &amp; peringkat Anda tidak berkurang.</p></section>' +
           '<div class="chips" style="margin-top:14px">' + [['semua', 'Semua Hadiah', d.rewards.length], ['siap', 'Siap Diklaim', siap.length], ['kunci', 'Terkunci', kunci.length]].map(function (x) {
             return '<button type="button" data-a="filter" data-f="' + x[0] + '" class="' + (fl === x[0] ? 'aktif' : '') + '">' + x[1] + ' <span class="n">' + x[2] + '</span></button>'; }).join('') + '</div>' +
           (d.batasBulanan ? '<p class="redup" style="font-size:12px;margin-top:10px">' + ik('info', 'kecil') + ' Batas klaim: ' + d.batasBulanan + '× per bulan (terpakai ' + d.klaimBulanIni + ').</p>' : '') +
@@ -406,11 +442,12 @@
           return '<div class="lap-saya"><img src="' + e(l.foto) + '" alt="" loading="lazy"><div class="tumbuh"><b style="font-size:13.5px;display:block">#' + e(l.no) + ' ' + e(l.materi) + '</b><small class="redup" style="font-size:11.5px">' + e(F.tglJam(l.tgl)) + ' · ' + F.angka(l.viewers) + ' viewers' + (l.sumber === 'Admin' ? ' · input admin' : '') + '</small>' +
             (l.status === 'Ditolak' && l.catatan ? '<small style="display:block;color:var(--bahaya);font-size:11.5px;margin-top:2px">Alasan: ' + e(l.catatan) + '</small>' : '') + '</div>' + chipStatus(l.status) + '</div>';
         }).join('');
-        ctx.el.innerHTML = '<section class="hero-hitam saldo-hero masuk"><div style="display:flex;align-items:center;justify-content:space-between"><span class="label-kecil" style="color:var(--emas-terang)">' + ik('koin', 'kecil') + ' Saldo Aktif Tersedia</span><span class="chip" style="background:rgba(255,255,255,.1);color:#fff">' + ik('perisai') + 'Terverifikasi</span></div>' +
+        ctx.el.innerHTML = '<section class="hero-hitam saldo-hero masuk"><div style="display:flex;align-items:center;justify-content:space-between"><span class="label-kecil" style="color:var(--emas-terang)">' + ik('koin', 'kecil') + ' Saldo Poin Aktif</span><span class="chip" style="background:rgba(255,255,255,.1);color:#fff">' + ik('perisai') + 'Terverifikasi</span></div>' +
           '<div class="nilai"><span class="besar angka emas-padat">' + R.Odo.html(d.saldo) + '</span><span style="font-weight:700;color:rgba(244,239,230,.8)">Poin</span></div>' +
           '<p class="catat" style="justify-content:space-between">' + '<span>' + ik('hadiah') + ' Siap ditukarkan dengan hadiah eksklusif</span><a href="#/reward" style="color:var(--emas-terang);font-weight:800">Tukar →</a></p></section>' +
-          '<div class="dua-stat"><div class="k"><span class="label-kecil">Total Diperoleh</span><div class="besar">' + F.angka(d.total) + '</div><small>Akumulasi syiar &amp; peringkat</small></div>' +
+          '<div class="dua-stat"><div class="k"><span class="label-kecil">Total Poin Syiar</span><div class="besar">' + F.angka(d.total) + '</div><small>Akumulasi, menentukan peringkat</small></div>' +
           '<div class="k"><span class="label-kecil">Sudah Ditukar</span><div class="besar">' + F.angka(d.ditukar) + '</div><small>' + d.klaimSukses + '× klaim reward sukses</small></div></div>' +
+          '<p class="poin-jelas">' + ik('info') + '<span><b>Saldo Aktif ' + F.angka(d.saldo) + '</b> = Total Poin Syiar ' + F.angka(d.total) + ' − Sudah Ditukar ' + F.angka(d.ditukar) + '. Peringkat tidak berkurang saat menukar hadiah.</span></p>' +
           '<div class="audit-k"><span class="bulat">' + ik('perisai') + '</span><div><b style="color:var(--tinta)">Audit Real-Time Sheets</b><br>Setiap laporan disetujui, event promo, bonus admin, dan klaim hadiah tercatat permanen dengan kode referensi.</div></div>' +
           '<div class="seg" style="margin-top:16px" id="seg-kas"><span class="pil"></span><button type="button" data-a="tab" data-t="kas" class="' + (tab === 'kas' ? 'aktif' : '') + '">' + ik('buku') + 'Buku Kas</button><button type="button" data-a="tab" data-t="lap" class="' + (tab === 'lap' ? 'aktif' : '') + '">' + ik('kamera') + 'Laporan Saya (' + d.laporan.length + ')</button></div>' +
           (tab === 'kas' ? '<div class="chips" style="margin-top:12px">' + [['semua', 'Semua', d.entri.length], ['masuk', 'Masuk (+)', masuk.length], ['keluar', 'Keluar (−)', keluar.length]].map(function (x) {
@@ -486,16 +523,18 @@
     render: function (ctx) {
       var app = (API.lihatCache('pub.boot', {}) || {}).app || {};
       var wa = app.ADMIN_WA ? 'https://wa.me/62' + String(app.ADMIN_WA).replace(/^0/, '') + '?text=' + encodeURIComponent('Assalamu\'alaikum Admin SHAHIB, saya ingin mendaftar sebagai Travelpreneur Reward Reels.') : '#';
-      ctx.el.innerHTML = '<div style="max-width:560px;margin:0 auto"><section class="hero-hitam masuk-hero masuk"><div class="ikon-hero"><img data-app="logo" src="' + e(app.APP_LOGO || 'assets/logo.svg') + '" alt=""></div>' +
+      ctx.el.innerHTML = '<div class="masuk-tata"><div class="masuk-kiri"><section class="hero-hitam masuk-hero masuk"><div class="ikon-hero"><img data-app="logo" src="' + e(app.APP_LOGO || 'assets/logo.svg') + '" alt=""></div>' +
         '<span class="chip emas" style="margin-top:14px;background:rgba(212,175,55,.16);color:var(--emas-terang)">' + ik('petir') + 'Akses Cepat Tanpa Password</span>' +
-        '<h1>Selamat Datang, Member SHAHIB!</h1><p>Masukkan nama atau 4 digit terakhir nomor WhatsApp terdaftar Anda untuk mengakses portal syiar &amp; poin.</p></section>' +
-        '<div class="cari-besar masuk-2">' + ik('cari') + '<input id="cari-m" type="search" placeholder="Ketik nama atau 4 digit WA…" autocomplete="off" enterkeyhint="search" aria-label="Cari nama member"><button type="button" class="hapus" id="hapus-cari" hidden aria-label="Hapus">' + ik('x') + '</button></div>' +
+        '<h1>Selamat Datang, Member SHAHIB!</h1><p>Masukkan nama atau 4 digit terakhir nomor WhatsApp terdaftar Anda untuk mengakses portal syiar &amp; poin.</p>' +
+        '<ul class="masuk-fitur">' + [['unduh', 'Unduh materi Reels harian + caption siap tempel'], ['kamera', 'Lapor tayangan WA Story kurang dari 15 detik'], ['hadiah', 'Kumpulkan Poin Syiar &amp; tukar dengan hadiah']].map(function (x) { return '<li>' + ik(x[0]) + '<span>' + x[1] + '</span></li>'; }).join('') + '</ul></section>' +
+        '<div class="info-magic masuk-3"><span class="bulat">' + ik('pesan') + '</span><div><b>Punya Magic Link WhatsApp?</b><p>Ketuk tautan langsung dari pesan resmi admin (Fonnte) untuk masuk instan tanpa mencari nama.</p></div></div>' +
+        '<a href="#/peringkat" class="btn hantu lebar lihat-lb">Ingin lihat klasemen saja? Lihat Leaderboard Publik ' + ik('naik') + '</a></div>' +
+        '<div class="masuk-kanan"><section class="masuk-panel masuk-2"><h2 class="panel-judul">Masuk ke Portal</h2><p class="panel-judul">Cari nama Anda, lalu konfirmasi akun.</p>' +
+        '<div class="cari-besar">' + ik('cari') + '<input id="cari-m" type="search" placeholder="Ketik nama atau 4 digit WA…" autocomplete="off" enterkeyhint="search" aria-label="Cari nama member"><button type="button" class="hapus" id="hapus-cari" hidden aria-label="Hapus pencarian">' + ik('x') + '</button></div>' +
         '<p class="redup" style="font-size:12px;margin:8px 4px 0">Mencari data member terdaftar di database SHAHIB IbadTour</p>' +
-        '<div class="hasil-cari" id="hasil" style="margin-top:14px"></div>' +
-        '<div class="info-magic masuk-3" style="margin-top:16px"><span class="bulat">' + ik('pesan') + '</span><div><b>Punya Magic Link WhatsApp?</b><p>Ketuk tautan langsung dari pesan resmi admin (Fonnte) untuk masuk instan tanpa mencari nama.</p></div></div>' +
-        '<section class="k masuk-4" style="margin-top:14px;text-align:center"><span style="color:var(--merek-tua)">' + ik('info', 'besar') + '</span><h3 style="margin-top:8px;font-size:17px">Nama Anda belum ada di sistem?</h3><p class="redup" style="font-size:13px;margin:6px 0 14px">Pastikan nomor WhatsApp Anda sudah terverifikasi sebagai Travelpreneur IbadTour. Tim kami siap membantu pendaftaran.</p>' +
-        '<a class="btn lebar" href="' + e(wa) + '" target="_blank" rel="noopener">' + ik('wa') + 'Hubungi Admin Syiar via WhatsApp</a></section>' +
-        '<a href="#/peringkat" class="btn hantu lebar" style="margin-top:10px">Ingin lihat klasemen saja? Lihat Leaderboard Publik ' + ik('naik') + '</a></div>';
+        '<div class="hasil-cari" id="hasil" style="margin-top:14px"></div></section>' +
+        '<section class="k bantuan-daftar masuk-4"><span style="color:var(--merek-tua)">' + ik('info', 'besar') + '</span><h3 style="margin-top:8px;font-size:17px">Nama Anda belum ada di sistem?</h3><p class="redup" style="font-size:13px;margin:6px 0 14px">Pastikan nomor WhatsApp Anda sudah terverifikasi sebagai Travelpreneur IbadTour. Tim kami siap membantu pendaftaran.</p>' +
+        '<a class="btn lebar" href="' + e(wa) + '" target="_blank" rel="noopener">' + ik('wa') + 'Hubungi Admin Syiar via WhatsApp</a></section></div></div>';
       var inp = qs('#cari-m', ctx.el), hasil = qs('#hasil', ctx.el), hapus = qs('#hapus-cari', ctx.el), terakhir = '';
       var cari = MR.U.debounce(function () {
         var q = inp.value.trim(); hapus.hidden = !q;
@@ -509,7 +548,7 @@
             r.rows.map(function (m) {
               return '<div class="k calon item-klik masuk" data-a="pilih" data-id="' + e(m.id) + '" tabindex="0" role="button">' + avatar(m.inisial, 'emas', m.tier) +
                 '<div class="tumbuh"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + e(m.nama) + '</b><span class="chip ok">Aktif</span></div><small>' + ik('lokasi', 'kecil') + ' ' + e(m.kota || '-') + ' · ' + e(m.tier) + '</small><small class="angka">WhatsApp: ' + e(m.wa) + '</small>' +
-                '<div class="baris-chip">' + pilPoin(m.poin, 'terang kecil') + (m.rank ? '<span class="chip emas">' + ik('piala') + 'Peringkat #' + m.rank + '</span>' : '') + '</div></div></div>';
+                '<div class="baris-chip">' + pilPoin(m.total != null ? m.total : m.poin, 'terang kecil', 'Poin Syiar') + (m.rank ? '<span class="chip emas">' + ik('piala') + 'Peringkat #' + m.rank + '</span>' : '') + '</div></div></div>';
             }).join('') + '<div id="konfirmasi"></div>';
           hasil._r = r;
         }).catch(function (er) { hasil.innerHTML = '<section class="k">' + MR.UI.kosong('Pencarian gagal', er.message) + '</section>'; });

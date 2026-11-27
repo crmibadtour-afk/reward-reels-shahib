@@ -283,3 +283,39 @@ h1 .ik, h2 .ik, h3 .ik { margin-right: 4px; vertical-align: -.14em; }
 :root[data-tema="gelap"] .katalog-a .foto .chip { background: rgba(255, 255, 255, .94); border-color: transparent; color: #0B6B3A; }
 :root[data-tema="gelap"] .katalog-a .foto .chip.menunggu { color: #8A5A00; }
 :root[data-tema="gelap"] .katalog-a .foto .chip.ditolak { color: #B42318; }
+
+/* ---------- v1.1: gambar latar portal (Tampilan & Klasemen) ---------- */
+.latar-grid { align-items: start; margin-top: 14px; }
+.bg-isian { display: flex; align-items: center; gap: 8px; }
+.bg-isian .inp { flex: 1; min-width: 0; }
+.bg-thumb { width: 46px; height: 38px; flex: none; border-radius: 10px; background: var(--hitam-grad) center / cover no-repeat; border: 1px solid var(--garis-kuat); position: relative; overflow: hidden; }
+.bg-thumb.pola { background: #1A1A1D center / 22px repeat; }
+.bg-thumb.salah { box-shadow: inset 0 0 0 2px var(--bahaya); }
+.bg-thumb:not(.isi)::after { content: ''; position: absolute; inset: 0; background: url('../assets/pola.svg') 0 0 / 18px 18px; opacity: .5; }
+.bg-unggah { position: relative; cursor: pointer; flex: none; }
+.bg-unggah.memuat { pointer-events: none; }
+.rentang { width: 100%; accent-color: var(--emas); height: 28px; }
+.latar-per summary { cursor: pointer; font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 8px; list-style: none; padding: 10px 12px; border-radius: 12px; background: var(--isian); }
+.latar-per summary::-webkit-details-marker { display: none; }
+.latar-per summary small { font-weight: 500; font-size: 11.5px; }
+.latar-per[open] summary { margin-bottom: 4px; }
+.chips.kecil { flex-wrap: wrap; }
+.chips.kecil button { height: 30px; padding: 0 11px; font-size: 12px; }
+.latar-prev-k { position: sticky; top: 84px; }
+.prev-latar { position: relative; height: 260px; border-radius: 18px; overflow: hidden; background: var(--latar); border: 1px solid var(--garis-kuat); isolation: isolate; }
+.prev-latar .pl-bg, .prev-latar .pl-pola { position: absolute; left: 0; right: 0; top: 0; height: 74%; -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
+.prev-latar .pl-bg { background: var(--hitam-grad); }
+.prev-latar .pl-pola { background: url('../assets/pola.svg') 0 0 / 34px 34px; opacity: .5; }
+.prev-latar .pl-tb { position: relative; display: flex; align-items: center; gap: 8px; padding: 12px 14px; }
+.prev-latar .pl-tb img { width: 26px; height: 26px; border-radius: 8px; }
+.prev-latar .pl-tb b { display: block; color: #FBF7EE; font: 800 11.5px/1.1 var(--f-judul); }
+.prev-latar .pl-tb small { display: block; color: var(--emas-terang); font: 700 7.5px/1.3 var(--f-isi); letter-spacing: .14em; text-transform: uppercase; }
+.prev-latar .pl-tb i { width: 34px; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .16); margin-left: auto; }
+.prev-latar .pl-tb i + i { margin-left: 6px; width: 20px; border-radius: 50%; height: 20px; }
+.prev-latar .pl-judul { position: relative; padding: 10px 16px 0; }
+.prev-latar .pl-judul b { display: block; color: #fff; font: 800 18px/1.2 var(--f-judul); }
+.prev-latar .pl-judul small { display: inline-block; margin-top: 6px; padding: 3px 8px; border-radius: 999px; background: rgba(212, 175, 55, .2); color: var(--emas-terang); font-size: 10.5px; font-weight: 700; }
+.prev-latar .pl-kartu { position: absolute; left: 14px; right: 14px; bottom: 14px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; }
+.prev-latar .pl-kartu span { height: 92px; border-radius: 14px; background: var(--kartu); box-shadow: var(--bayang-2); border: 1px solid var(--garis); }
+.prev-latar .pl-kartu span:nth-child(3) { display: none; }
+@media (max-width: 1100px) { .latar-prev-k { position: static; } }

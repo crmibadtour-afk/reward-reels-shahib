@@ -325,13 +325,23 @@
   }
 
   /* =================== TAMPILAN & KLASEMEN (+ branding) =================== */
+  /* gambar latar portal: daftar halaman yang bisa diberi gambar khusus */
+  var HALAMAN_LATAR = [['MASUK', 'Masuk', 'user'], ['TUGAS', 'Tugas', 'video'], ['PERINGKAT', 'Peringkat', 'piala'], ['REWARD', 'Reward', 'hadiah'], ['RIWAYAT', 'Buku Kas', 'buku'], ['PROFIL', 'Profil', 'user-plus']];
+  function barisGambar(nama, label, nilai, bantuan) {
+    return ADM.fld(label, '<div class="bg-isian"><span class="bg-thumb" data-thumb="' + nama + '" aria-hidden="true"></span>' +
+      ADM.inp(nama, nilai, 'placeholder="Tempel link Google Drive / https://…" autocomplete="off" spellcheck="false"') +
+      '<label class="btn kecil bg-unggah" title="Unggah dari komputer/HP">' + ik('upload') + '<span>Unggah</span><input type="file" accept="image/jpeg,image/png,image/webp" data-unggah="' + nama + '" hidden></label>' +
+      '<button type="button" class="btn ikon kecil hantu" data-a="kosongkanBg" data-n="' + nama + '" title="Kosongkan" aria-label="Kosongkan ' + e(label) + '">' + ik('x') + '</button></div>', nama, '', bantuan);
+  }
   MR.Router.daftar('tampilan', {
     judul: 'Tampilan & Klasemen', kerangka: 'tabel',
     render: function (ctx) {
       return API.Q('adm.pengaturan.get', {}, { segar: 30000 }).then(function (d) {
         if (ctx.basi()) return;
-        var s = d.nilai, sup = ADM.me && ADM.me.super;
-        ctx.el.innerHTML = ADM.kepala('Pengaturan', 'Tampilan &amp; Klasemen', 'Atur leaderboard publik (privasi nama, jumlah, tier) dan identitas merek portal: nama, logo, favicon, warna hitam-emas.',
+        var s = d.nilai, sup = ADM.me && ADM.me.super, st = ctx.st; st.halPrev = st.halPrev || 'TUGAS';
+        var pola = String(s.BG_POLA_OVERLAY || ''), modePola = /^tanpa$/i.test(pola) ? 'tanpa' : pola ? 'kustom' : 'bawaan';
+        var gelap = s.BG_GELAP === undefined || s.BG_GELAP === '' ? 55 : Number(s.BG_GELAP);
+        ctx.el.innerHTML = ADM.kepala('Pengaturan', 'Tampilan &amp; Klasemen', 'Atur leaderboard publik (privasi nama, jumlah, tier), identitas merek portal (nama, logo, warna hitam-emas), dan gambar latar setiap halaman portal member.',
           sup ? '<a class="btn" href="index.html#/peringkat" target="_blank" rel="noopener">' + ik('luar') + 'Lihat Leaderboard</a><button type="button" class="btn emas tinggi" data-a="simpan">' + ik('cek-bulat') + 'Simpan Tampilan</button>' : '') +
           '<form id="form-tampil" onsubmit="return false"><div class="grid g2" style="align-items:start"><section class="kartu pad masuk"><h2 style="font-size:17px">' + ik('piala') + ' Leaderboard Publik</h2>' +
           '<label class="baris-pengaturan"><span><b>Samarkan nama</b><small>"Ahmad Hidayat" tampil "Ahmad H.". Nomor WA &amp; email tidak pernah tampil publik.</small></span>' + ADM.saklar('LB_SAMARKAN_NAMA', /^YA$/i.test(s.LB_SAMARKAN_NAMA)) + '</label>' +
@@ -344,16 +354,65 @@
           ADM.fld('WA admin (klaim)', ADM.inp('ADMIN_WA', s.ADMIN_WA), 'ADMIN_WA', 'l3') + ADM.fld('URL logo', ADM.inp('APP_LOGO', s.APP_LOGO), 'APP_LOGO', 'l3') + ADM.fld('URL favicon', ADM.inp('APP_FAVICON', s.APP_FAVICON), 'APP_FAVICON', 'l3') +
           ADM.fld('Warna utama (hitam)', '<input type="color" class="inp" name="WARNA_UTAMA" value="' + e(s.WARNA_UTAMA || '#0E0E10') + '" style="padding:4px">', 'WARNA_UTAMA', 'l3') + ADM.fld('Warna emas', '<input type="color" class="inp" name="WARNA_EMAS" value="' + e(s.WARNA_EMAS || '#D4AF37') + '" style="padding:4px">', 'WARNA_EMAS', 'l3') +
           ADM.fld('URL Portal Member (untuk Magic Link)', ADM.inp('APP_URL', s.APP_URL, 'placeholder="https://username.github.io/reward-reels/"'), 'APP_URL', '', 'Terisi otomatis saat admin login pertama. Ubah bila memakai domain lain.') + '</div>' +
-          '<span class="label-kecil">Pratinjau header</span><div id="prev-brand" class="hero-hitam" style="margin-top:8px;padding:16px;border-radius:18px;display:flex;gap:12px;align-items:center"><img id="pb-logo" alt="" style="width:40px;height:40px;border-radius:12px"><div><b id="pb-nama" style="color:#fff;display:block"></b><small id="pb-sub" style="color:var(--emas-terang);letter-spacing:.14em;text-transform:uppercase;font-weight:700;font-size:10px"></small></div><span class="chip" id="pb-emas" style="margin-left:auto">Emas</span></div></section></div></form>';
+          '<span class="label-kecil">Pratinjau header</span><div id="prev-brand" class="hero-hitam" style="margin-top:8px;padding:16px;border-radius:18px;display:flex;gap:12px;align-items:center"><img id="pb-logo" alt="" style="width:40px;height:40px;border-radius:12px"><div><b id="pb-nama" style="color:#fff;display:block"></b><small id="pb-sub" style="color:var(--emas-terang);letter-spacing:.14em;text-transform:uppercase;font-weight:700;font-size:10px"></small></div><span class="chip" id="pb-emas" style="margin-left:auto">Emas</span></div></section></div>' +
+          /* ---- gambar latar portal ---- */
+          '<section class="kartu pad masuk-3 latar-k" style="margin-top:16px"><div class="latar-kepala"><div><h2 style="font-size:17px">' + ik('gambar') + ' Gambar Latar Portal Member</h2>' +
+          '<p class="redup" style="font-size:12.5px;margin-top:2px">Mengisi pita gelap di bagian atas setiap halaman portal, diberi lapisan gelap agar teks tetap terbaca, lalu memudar halus ke latar. Kosongkan untuk memakai gradien hitam bawaan.</p></div></div>' +
+          '<div class="grid g-2-1 latar-grid"><div class="form">' +
+          barisGambar('BG_HERO_GLOBAL', 'Gambar utama (semua halaman)', s.BG_HERO_GLOBAL, 'Ukuran ideal 1920×800 px, landscape. Link Drive harus dibagikan "Siapa saja yang memiliki link".') +
+          ADM.fld('Ornamen pola', ADM.sel('BG_POLA_MODE', [['bawaan', 'Pola emas bawaan'], ['kustom', 'Pola/gambar kustom'], ['tanpa', 'Tanpa pola']], modePola), 'BG_POLA_MODE', 'l2') +
+          '<div class="fld l4" data-k="BG_POLA_OVERLAY" id="fld-pola"' + (modePola === 'kustom' ? '' : ' hidden') + '><label>Gambar pola (PNG transparan disarankan)</label><div class="bg-isian"><span class="bg-thumb pola" data-thumb="BG_POLA_URL" aria-hidden="true"></span>' +
+            ADM.inp('BG_POLA_URL', modePola === 'kustom' ? pola : '', 'placeholder="Link pola / ornamen" autocomplete="off" spellcheck="false"') +
+            '<label class="btn kecil bg-unggah">' + ik('upload') + '<span>Unggah</span><input type="file" accept="image/png,image/webp,image/jpeg" data-unggah="BG_POLA_URL" hidden></label></div><span class="galat"></span></div>' +
+          ADM.fld('Lapisan gelap di atas gambar: <b id="nilai-gelap">' + gelap + '%</b>', '<input type="range" name="BG_GELAP" min="0" max="90" step="5" value="' + gelap + '" class="rentang">', 'BG_GELAP', '', 'Makin tinggi makin gelap; 50–65% biasanya paling nyaman dibaca.') +
+          '<details class="fld latar-per"' + (HALAMAN_LATAR.some(function (h) { return s['BG_' + h[0]]; }) ? ' open' : '') + '><summary>' + ik('layar') + ' Gambar khusus per halaman <small class="redup">(opsional — kosong = ikut gambar utama)</small></summary><div class="form" style="margin-top:12px">' +
+            HALAMAN_LATAR.map(function (h) { return barisGambar('BG_' + h[0], 'Halaman ' + h[1], s['BG_' + h[0]]); }).join('') + '</div></details></div>' +
+          '<div class="latar-prev-k"><span class="label-kecil">Pratinjau halaman</span><div class="chips kecil" style="margin:8px 0 10px">' + HALAMAN_LATAR.map(function (h) {
+            return '<button type="button" data-a="halPrev" data-h="' + h[0] + '" class="' + (st.halPrev === h[0] ? 'aktif' : '') + '">' + h[1] + '</button>'; }).join('') + '</div>' +
+          '<div class="prev-latar" id="prev-latar"><div class="pl-bg"></div><div class="pl-pola"></div><div class="pl-tb"><img alt="" id="pl-logo"><span><b id="pl-nama"></b><small id="pl-sub"></small></span><i></i><i></i></div>' +
+          '<div class="pl-judul"><b>Halo, Travelpreneur 👋</b><small id="pl-ket">Gradien bawaan</small></div><div class="pl-kartu"><span></span><span></span><span></span></div></div>' +
+          '<p class="redup" style="font-size:11.5px;margin-top:8px">' + ik('info', 'kecil') + ' Gambar baru tersimpan di folder Drive <b>🖼️ Aset Tampilan</b>. Klik <b>Simpan Tampilan</b> agar berlaku di portal.</p></div></div></section></form>';
         var f = qs('#form-tampil', ctx.el);
-        function prev() { var x = ADM.ambil(f); qs('#pb-logo', ctx.el).src = x.APP_LOGO || 'assets/logo.svg'; qs('#pb-nama', ctx.el).textContent = x.APP_NAMA; qs('#pb-sub', ctx.el).textContent = x.APP_SUB; var c = qs('#pb-emas', ctx.el); c.style.background = x.WARNA_EMAS; c.style.color = '#0E0E10'; qs('#prev-brand', ctx.el).style.background = 'linear-gradient(160deg,' + x.WARNA_UTAMA + ',#070708)'; }
+        function prev() { var x = ADM.ambil(f); qs('#pb-logo', ctx.el).src = x.APP_LOGO || 'assets/logo.svg'; qs('#pb-nama', ctx.el).textContent = x.APP_NAMA; qs('#pb-sub', ctx.el).textContent = x.APP_SUB; var c = qs('#pb-emas', ctx.el); c.style.background = x.WARNA_EMAS; c.style.color = '#0E0E10'; qs('#prev-brand', ctx.el).style.background = 'linear-gradient(160deg,' + x.WARNA_UTAMA + ',#070708)'; prevLatar(x); }
+        function prevLatar(x) {
+          x = x || ADM.ambil(f);
+          var khusus = x['BG_' + st.halPrev], u = R.urlCss(khusus || x.BG_HERO_GLOBAL), g = Number(x.BG_GELAP) / 100;
+          var bg = qs('.pl-bg', ctx.el), pl = qs('.pl-pola', ctx.el);
+          bg.style.background = u ? 'linear-gradient(180deg, rgba(10,10,11,' + g + '), rgba(10,10,11,' + Math.min(.95, g + .25) + ')), ' + u + ' center 35% / cover no-repeat, #0E0E10' : '';
+          pl.style.backgroundImage = x.BG_POLA_MODE === 'tanpa' ? 'none' : x.BG_POLA_MODE === 'kustom' ? (R.urlCss(x.BG_POLA_URL) || 'none') : '';
+          pl.style.opacity = u ? .28 : .5;
+          qs('#pl-logo', ctx.el).src = x.APP_LOGO || 'assets/logo.svg'; qs('#pl-nama', ctx.el).textContent = x.APP_NAMA; qs('#pl-sub', ctx.el).textContent = x.APP_SUB;
+          qs('#pl-ket', ctx.el).textContent = khusus ? 'Gambar khusus halaman ini' : u ? 'Gambar utama' : 'Gradien hitam bawaan';
+          qs('#nilai-gelap', ctx.el).textContent = x.BG_GELAP + '%';
+          qsa('[data-thumb]', ctx.el).forEach(function (t) { var v = x[t.dataset.thumb], css = R.urlCss(v); t.style.backgroundImage = css || ''; t.classList.toggle('isi', !!css); t.classList.toggle('salah', !!v && !css); });
+        }
         f.addEventListener('input', MR.U.debounce(prev, 150)); prev();
-        if (!sup) qsa('input, select, textarea', f).forEach(function (i) { i.disabled = true; });
+        if (!sup) { qsa('input, select, textarea', f).forEach(function (i) { i.disabled = true; }); qsa('.bg-unggah, [data-a=kosongkanBg]', f).forEach(function (b) { b.hidden = true; }); }
+        ctx.on('change', '[name=BG_POLA_MODE]', function (t) { qs('#fld-pola', ctx.el).hidden = t.value !== 'kustom'; prevLatar(); });
+        ctx.on('change', '[data-unggah]', function (t) {
+          var file = t.files && t.files[0], nama = t.dataset.unggah, inp = qs('[name="' + nama + '"]', f), tombol = t.closest('.bg-unggah');
+          if (!file) return; t.value = '';
+          tombol.classList.add('memuat');
+          R.Gambar.kompres(file, { maks: 900 * 1024, sisi: nama === 'BG_POLA_URL' ? 800 : 2000 }).then(function (h) {
+            return API.panggil('adm.aset.unggah', { data: h.data, tipe: h.tipe, untuk: nama.replace(/^BG_/, '').toLowerCase() });
+          }).then(function (h) {
+            inp.value = h.url; prevLatar();
+            MR.UI.toast(h._pesan || 'Gambar terunggah.', h.publik === false ? 'warn' : 'ok');
+          }).catch(function (er) { MR.UI.galat(er); }).then(function () { tombol.classList.remove('memuat'); });
+        });
         ctx.aksi({
+          halPrev: function (t) { st.halPrev = t.dataset.h; qsa('[data-a=halPrev]', ctx.el).forEach(function (b) { b.classList.toggle('aktif', b === t); }); prevLatar(); },
+          kosongkanBg: function (t) { var i = qs('[name="' + t.dataset.n + '"]', f); if (i) { i.value = ''; prevLatar(); i.focus(); } },
           simpan: function (t) {
             var x = ADM.ambil(f), n = {};
+            x.BG_POLA_OVERLAY = x.BG_POLA_MODE === 'tanpa' ? 'TANPA' : x.BG_POLA_MODE === 'kustom' ? x.BG_POLA_URL : '';
+            if (x.BG_POLA_MODE === 'kustom' && !x.BG_POLA_URL) { MR.UI.tandaiGalat(f, { BG_POLA_OVERLAY: 'Isi link pola atau pilih "Pola emas bawaan".' }); return; }
+            delete x.BG_POLA_MODE; delete x.BG_POLA_URL;
             Object.keys(x).forEach(function (k) { n[k] = typeof x[k] === 'boolean' ? (x[k] ? 'YA' : 'TIDAK') : x[k]; });
-            ADM.simpan(t, 'adm.pengaturan.simpan', { nilai: n }, { form: f, buang: /^adm\.|^pub\.|^member\./ }).then(function () { R.branding({ APP_NAMA: x.APP_NAMA, APP_SUB: x.APP_SUB, APP_LOGO: x.APP_LOGO, APP_FAVICON: x.APP_FAVICON, WARNA_EMAS: x.WARNA_EMAS, WARNA_UTAMA: x.WARNA_UTAMA }); }).catch(function () { });
+            ADM.simpan(t, 'adm.pengaturan.simpan', { nilai: n }, { form: f, buang: /^adm\.|^pub\.|^member\./ }).then(function () {
+              var app = {}; try { app = JSON.parse(localStorage.getItem('rr_brand') || '{}') || {}; } catch (er) { }
+              R.branding(Object.assign(app, n));
+            }).catch(function () { });
           }
         });
       });

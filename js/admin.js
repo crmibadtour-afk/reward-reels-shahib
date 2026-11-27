@@ -7,6 +7,8 @@
   'use strict';
   var R = W.RR, F = R.F, e = R.e, API = W.API, Sesi = API.Sesi, qs = MR.qs, qsa = MR.qsa;
 
+  /* localStorage aman (bisa tidak tersedia di mode privat / bingkai tersandbox) */
+  var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (x) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (x) { } }, del: function (k) { try { localStorage.removeItem(k); } catch (x) { } } };
   /* =================== HELPER BERSAMA (window.ADM) =================== */
   var ADM = W.ADM = {
     me: null,
@@ -135,7 +137,7 @@
   function detakSesi() {
     clearInterval(tSesi);
     var t = function () {
-      var exp = Number(localStorage.getItem('rr_admin_exp') || 0), s = F.sisa(new Date(exp).toISOString());
+      var exp = Number(LS.get('rr_admin_exp') || 0), s = F.sisa(new Date(exp).toISOString());
       var el = qs('#chip-sesi span');
       if (!s) { if (Sesi.token) { Sesi.habis({ message: 'Sesi admin berakhir' }); } return; }
       el.textContent = 'Sesi aktif: ' + (s.hari * 24 + s.jam) + 'j ' + s.menit + 'm';
@@ -175,7 +177,7 @@
     MR.UI.konfirmasi({ judul: 'Keluar dari konsol?', pesan: 'Sesi di perangkat ini akan diakhiri.', ok: 'Keluar' }).then(function (ya) {
       if (!ya) return;
       API.panggil('admin.logout', {}, { diam: true }).catch(function () { });
-      Sesi.hapus(); localStorage.removeItem('rr_admin_exp'); ADM.me = null; MR.Router.lupakan(); tampilLogin();
+      Sesi.hapus(); LS.del('rr_admin_exp'); ADM.me = null; MR.Router.lupakan(); tampilLogin();
     });
   }
   function gantiSandi() {
@@ -185,7 +187,7 @@
     qs('#ok-sandi', m.el).onclick = function () {
       var f = ADM.ambil(m.el); if (f.baru !== f.ulang) { MR.UI.tandaiGalat(qs('form', m.el), { ulang: 'Tidak sama' }); return; }
       MR.UI.kerja(this, function () { return API.T('admin.gantiSandi', { lama: f.lama, baru: f.baru }); }, { form: qs('form', m.el) }).then(function (d) {
-        m.tutup(true); MR.UI.toast(d._pesan || 'Sandi diganti.', 'ok'); Sesi.hapus(); localStorage.removeItem('rr_admin_exp'); tampilLogin();
+        m.tutup(true); MR.UI.toast(d._pesan || 'Sandi diganti.', 'ok'); Sesi.hapus(); LS.del('rr_admin_exp'); tampilLogin();
       }).catch(function () { });
     };
   }
@@ -222,7 +224,7 @@
       if (!d.username || !d.password) { MR.UI.tandaiGalat(f, { username: !d.username ? 'Wajib' : undefined, password: !d.password ? 'Wajib' : undefined }); return; }
       var portal = location.href.split('#')[0].split('?')[0].replace(/admin\.html$/, '');
       MR.UI.kerja(btn, function () { return API.panggil('admin.login', { username: d.username, password: d.password, portalUrl: portal }, { abaikanAuth: true }); }, { form: f }).then(function (h) {
-        Sesi.simpan(h.token, true); localStorage.setItem('rr_admin_exp', String(h.exp)); API.Cache.kosongkan();
+        Sesi.simpan(h.token, true); LS.set('rr_admin_exp', String(h.exp)); API.Cache.kosongkan();
         ADM.me = h.me; mulaiShell(); MR.UI.toast('Selamat datang, ' + h.me.nama + '.', 'ok');
         if (!location.hash || location.hash === '#/' || location.hash === '#/login') MR.Router.ke('dashboard', true);
         MR.Router.tampilkan();
@@ -601,7 +603,7 @@
   }
 
   /* =================== MULAI =================== */
-  W.addEventListener('sesi-habis', function () { ADM.me = null; localStorage.removeItem('rr_admin_exp'); MR.UI.toast('Sesi admin berakhir. Silakan login lagi.', 'warn'); MR.UI.tutupSemua(); tampilLogin(); });
+  W.addEventListener('sesi-habis', function () { ADM.me = null; LS.del('rr_admin_exp'); MR.UI.toast('Sesi admin berakhir. Silakan login lagi.', 'warn'); MR.UI.tutupSemua(); tampilLogin(); });
   D.addEventListener('DOMContentLoaded', function () {
     MR.Pref.awalan = 'rr_admin_'; MR.logo = 'assets/logo.svg'; MR.Router.awal = 'dashboard';
     R.branding();

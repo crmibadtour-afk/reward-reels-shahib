@@ -39,14 +39,15 @@
 
   /* ---------- odometer ---------- */
   var Odo = {
-    html: function (n) { return '<span class="odo" data-odo="' + (Number(n) || 0) + '" aria-label="' + (Number(n) || 0) + '"></span>'; },
+    /* aksesibilitas: wadah dibaca "25 Poin"; strip digit 0–9 disembunyikan dari pembaca layar */
+    html: function (n, satuan) { var v = Number(n) || 0; return '<span class="odo" role="img" data-odo="' + v + '" aria-label="' + v.toLocaleString('id-ID') + ' ' + (satuan || 'Poin') + '"></span>'; },
     pasang: function (root) {
       MR.qsa('[data-odo]', root || D).forEach(function (el) {
         var target = String(Math.max(0, Math.round(Number(el.dataset.odo) || 0))), dari = el.dataset.dari !== undefined ? String(el.dataset.dari) : '0';
         while (dari.length < target.length) dari = '0' + dari;
         el.innerHTML = target.split('').map(function (c, i) {
           var col = ''; for (var k = 0; k <= 9; k++) col += '<i>' + k + '</i>';
-          return '<span class="d"><span style="transform:translateY(-' + Number(dari[i + dari.length - target.length] || 0) + 'em)">' + col + '</span></span>';
+          return '<span class="d" aria-hidden="true"><span style="transform:translateY(-' + Number(dari[i + dari.length - target.length] || 0) + 'em)">' + col + '</span></span>';
         }).join('');
         var cols = el.querySelectorAll('.d > span');
         requestAnimationFrame(function () { requestAnimationFrame(function () {
@@ -179,6 +180,34 @@
     MR.qsa('[data-app="logo"]').forEach(function (el) { if (app.APP_LOGO && el.getAttribute('src') !== app.APP_LOGO) el.src = app.APP_LOGO; });
     var fav = D.querySelector('link[rel=icon]'); if (fav && app.APP_FAVICON) fav.href = app.APP_FAVICON;
     if (app.APP_NAMA && D.body.dataset.judul) D.title = D.body.dataset.judul + ' · ' + app.APP_NAMA;
+    /* gambar latar pita hero (diatur Admin → Tampilan & Klasemen) */
+    var setVar = function (nama, nilai) { if (nilai) r.setProperty(nama, nilai); else r.removeProperty(nama); };
+    setVar('--bg-hero-img', urlCss(app.BG_HERO_GLOBAL));
+    var pola = String(app.BG_POLA_OVERLAY || '').trim();
+    setVar('--bg-pola-img', /^tanpa$/i.test(pola) ? 'none' : urlCss(pola));
+    LATAR_RUTE.forEach(function (k) { setVar('--bg-' + k + '-img', urlCss(app['BG_' + k.toUpperCase()])); });
+    var g = String(app.BG_GELAP == null ? '' : app.BG_GELAP).trim();
+    setVar('--bg-gelap', g !== '' && isFinite(Number(g)) ? String(Math.max(0, Math.min(90, Number(g))) / 100) : '');
+    _brand = app; latar();
+  }
+  /* ---------- gambar latar: URL aman untuk CSS + status per halaman ---------- */
+  var LATAR_RUTE = ['masuk', 'tugas', 'peringkat', 'reward', 'riwayat', 'profil'], _brand = null;
+  function urlGambar(u) {
+    u = String(u || '').trim(); if (!u) return '';
+    var m = u.match(/\/d\/([A-Za-z0-9_-]{20,})/) || u.match(/[?&]id=([A-Za-z0-9_-]{20,})/);
+    if (m && /drive\.google\.com|docs\.google\.com/.test(u)) u = 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w2000';
+    if (W.DemoServer && W.DemoServer.gambar) u = W.DemoServer.gambar(u);      // khusus mode pratinjau
+    return u;
+  }
+  function urlCss(u) {
+    u = urlGambar(u); if (!u || !/^(https:\/\/|assets\/|data:image\/)/i.test(u)) return '';
+    return 'url("' + u.replace(/["\\\n\r]/g, function (c) { return encodeURIComponent(c); }) + '")';
+  }
+  /** Tandai halaman aktif (body[data-rute]) & nyalakan lapisan gelap bila halaman ini punya gambar latar */
+  function latar(rute) {
+    if (rute) D.body.setAttribute('data-rute', rute); else rute = D.body.getAttribute('data-rute') || '';
+    var a = _brand || {};
+    D.body.classList.toggle('ada-bg', !!(urlCss(a['BG_' + String(rute).toUpperCase()]) || urlCss(a.BG_HERO_GLOBAL)));
   }
 
   /* ---------- bottom sheet: geser ke bawah untuk menutup ---------- */
@@ -187,7 +216,7 @@
     if (!kepala) return;
     var pegangan = D.createElement('div'); pegangan.className = 'pegangan'; pegangan.innerHTML = '<i></i>'; el.insertBefore(pegangan, el.firstChild);
     [pegangan, kepala].forEach(function (z) {
-      z.addEventListener('touchstart', function (ev) { if (W.innerWidth > 860) return; y0 = ev.touches[0].clientY; dy = 0; el.style.transition = 'none'; }, { passive: true });
+      z.addEventListener('touchstart', function (ev) { if (W.innerWidth > 640) return; y0 = ev.touches[0].clientY; dy = 0; el.style.transition = 'none'; }, { passive: true });
       z.addEventListener('touchmove', function (ev) { if (y0 == null) return; dy = Math.max(0, ev.touches[0].clientY - y0); el.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
       z.addEventListener('touchend', function () {
         if (y0 == null) return; y0 = null; el.style.transition = ''; el.style.transform = '';
@@ -209,5 +238,6 @@
   }
 
   W.RR = { F: F, Odo: Odo, Gambar: Gambar, salin: salin, Tema: Tema, Animasi: Animasi, PWA: PWA, tilt: tilt, riak: riak, konfeti: konfeti, branding: branding, geserTutup: geserTutup, sukses: sukses,
+    latar: latar, urlGambar: urlGambar, urlCss: urlCss, LATAR_RUTE: LATAR_RUTE,
     e: e, BULAN: BULAN };
 })(window, document);

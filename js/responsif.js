@@ -102,7 +102,7 @@
           lap.classList.remove('buka'); el.classList.remove('buka');
           setTimeout(function () { lap.remove(); el.remove(); }, 300);
           tumpukan = tumpukan.filter(function (x) { return x !== api; });
-          if (!tumpukan.length) D.body.style.overflow = '';
+          if (!tumpukan.length) { D.body.style.overflow = ''; D.documentElement.classList.remove('terkunci'); }
           if (o.saatTutup) o.saatTutup(v);
           if (api._fokus && api._fokus.focus) try { api._fokus.focus({ preventScroll: true }); } catch (e) { }
         },
@@ -111,7 +111,8 @@
       api._fokus = D.activeElement;
       lap.onclick = function () { if (!o.tanpaTutupLuar) api.tutup(); };
       el.addEventListener('click', function (e) { if (e.target.closest('[data-tutup]')) api.tutup(); });
-      tumpukan.push(api); D.body.style.overflow = 'hidden';
+      /* kunci gulir di <html> juga: bila html ber-overflow selain visible, overflow body tidak diteruskan ke viewport (penyebab scrollbar ganda) */
+      tumpukan.push(api); D.body.style.overflow = 'hidden'; D.documentElement.classList.add('terkunci');
       /* fokus otomatis hanya di layar lebar: di HP keyboard akan langsung menutupi layar */
       setTimeout(function () { var f = el.querySelector('[autofocus], .ov-isi input:not([type=hidden]):not([readonly]), .ov-isi select, .ov-isi textarea'); if (f && W.innerWidth > 860) f.focus(); }, 60);
       return api;

@@ -46,7 +46,8 @@
 
 /* ---------- 2. Dasar ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }   /* [perbaikan] SENGAJA tanpa scroll-behavior: smooth */
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+html.terkunci { overflow: hidden; }   /* lapisan terbuka → halaman di belakang tidak ikut bergulir */   /* [perbaikan] SENGAJA tanpa scroll-behavior: smooth */
 body { margin: 0; font: 400 14px/1.5 var(--f-isi); color: var(--tinta); background: var(--latar); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 h1, h2, h3 { font-family: var(--f-judul); color: var(--tinta); margin: 0; letter-spacing: -.01em; }
 h1 { font-size: 22px; font-weight: 700; line-height: 1.25; } h2 { font-size: 16px; font-weight: 700; } h3 { font-size: 14px; font-weight: 700; }

@@ -10,7 +10,7 @@
   'use strict';
   var CFG = W.CONFIG || {}, APP = W.APP_JENIS || 'member';
   var DEMO = !!W.DemoServer;
-  var PFX = 'rr_' + APP + '_', VER = CFG.VERSI || '1';
+  var PFX = 'rr_' + APP + '_', VER = '1.1.0';   // versi tampilan (cache lokal ikut berganti saat update, config.js lama tetap aman)
   function urlSiap() { return DEMO || !!(CFG.GAS_URL && !/GANTI|XXXX/.test(CFG.GAS_URL)); }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(PFX + k); if (v === null) localStorage.removeItem(PFX + k); else localStorage.setItem(PFX + k, v); } catch (e) { return null; } }
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(PFX + k); if (v === null) sessionStorage.removeItem(PFX + k); else sessionStorage.setItem(PFX + k, v); } catch (e) { return null; } }
@@ -58,6 +58,8 @@
       if (!res || !res.ok) {
         var er = (res && res.error) || { message: 'Terjadi kesalahan.' };
         if (er.code === 'AUTH' && !o.abaikanAuth) Sesi.habis(er);
+        /* tampilan sudah versi baru, tetapi Web App Apps Script masih versi lama */
+        if (er.code === 'NOT_FOUND' && /^Aksi tidak dikenal/.test(er.message || '')) er = { message: er.message + '. Backend Apps Script belum diperbarui ke v' + VER + ': tempel kode .gs terbaru lalu Terapkan → Kelola deployment → ✏️ Edit → Versi baru.', code: 'VERSI' };
         throw er;
       }
       var d = res.data;
