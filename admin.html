@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id" data-animasi="normal">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0E0E10">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin Console · Reward Reels SHAHIB IbadTour</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/ikon/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/responsif.css?v=1.0.0">
+  <link rel="stylesheet" href="css/tema.css?v=1.0.0">
+  <link rel="stylesheet" href="css/admin.css?v=1.0.0">
+  <script>try{var t=localStorage.getItem('rr_tema')||'otomatis';if(t==='otomatis')t=matchMedia('(prefers-color-scheme: dark)').matches?'gelap':'terang';document.documentElement.dataset.tema=t;document.documentElement.dataset.animasi=localStorage.getItem('rr_animasi')||'normal';}catch(e){}window.APP_JENIS='admin';</script>
+</head>
+<body class="admin" data-judul="Admin Console">
+  <div id="layar-awal" class="layar-awal" aria-live="polite">
+    <div class="pemuat">
+      <div class="orbit"><svg class="jejak" viewBox="0 0 74 74"><circle cx="37" cy="37" r="34"/></svg><svg class="cincin" viewBox="0 0 74 74"><circle cx="37" cy="37" r="34"/></svg><div class="inti"><img src="assets/logo.svg" alt=""></div></div>
+      <svg class="ekg" viewBox="0 0 180 36"><path d="M0 18h52l6-10 8 22 7-28 7 24 5-8h95"/></svg>
+      <div class="teks-muat">Admin Console<span>Menyiapkan panel operasional…</span></div>
+    </div>
+  </div>
+
+  <div id="login" hidden></div>
+
+  <div class="app" id="kerangka" hidden>
+    <aside class="sidebar" aria-label="Navigasi admin">
+      <div class="sb-kepala"><img data-app="logo" src="assets/logo.svg" alt=""><b>SHAHIB Travel<small>Admin Console</small></b>
+        <button type="button" class="sb-ciut" data-ciut aria-label="Ciutkan menu"><svg class="ik"><use href="#i-kiri"/></svg></button></div>
+      <nav class="sb-nav" id="sb-nav"></nav>
+      <div class="sb-kaki"><div class="online"><i></i><span id="sb-peran">Admin Online</span></div></div>
+    </aside>
+    <div class="utama">
+      <header class="topbar">
+        <button type="button" class="btn ikon hantu tb-menu" data-menu-hp aria-label="Buka menu"><svg class="ik"><use href="#i-menu"/></svg></button>
+        <div class="tb-judul tumbuh"><div class="remah" id="remah">Admin</div><h1 id="judul-tb">Dashboard</h1></div>
+        <span class="chip-sesi" id="chip-sesi" title="Sisa waktu sesi"><svg class="ik"><use href="#i-waktu"/></svg><span>Sesi aktif</span></span>
+        <div class="tb-kanan">
+          <a class="btn hitam kecil tb-sembunyi-hp" href="#/manual"><svg class="ik"><use href="#i-plus"/></svg>Lapor Manual</a>
+          <a class="chip ok tb-sembunyi-hp" id="chip-promo" href="#/promo" hidden>● Promo Aktif</a>
+          <button type="button" class="btn ikon hantu" id="btn-tema" aria-label="Ganti tema"><svg class="ik"><use href="#i-bulan"/></svg></button>
+          <div class="lonceng" style="position:relative"><button type="button" class="btn ikon hantu" id="btn-lonceng" aria-label="Notifikasi"><svg class="ik"><use href="#i-lonceng"/></svg></button><span class="titik" id="titik-lonceng" hidden>0</span></div>
+          <div style="position:relative"><button type="button" class="profil-admin" id="btn-profil"><span class="avatar" id="av-admin">AD</span><span><b id="nama-admin">Admin</b><small id="peran-admin">Superadmin</small></span></button></div>
+        </div>
+      </header>
+      <main class="isi" id="isi" tabindex="-1"></main>
+    </div>
+  </div>
+  <nav class="bawah-nav" id="nav-bawah" aria-label="Navigasi cepat" hidden>
+    <a href="#/dashboard" data-menu="dashboard"><svg class="ik"><use href="#i-dashboard"/></svg><span>Dashboard</span></a>
+    <a href="#/verifikasi" data-menu="verifikasi"><svg class="ik"><use href="#i-pindai"/></svg><span>Verifikasi</span></a>
+    <a href="#/member" data-menu="member"><svg class="ik"><use href="#i-users"/></svg><span>Member</span></a>
+    <a href="#/klaim" data-menu="klaim"><svg class="ik"><use href="#i-hadiah"/></svg><span>Klaim</span></a>
+  </nav>
+  <div class="progres-atas" id="progres" aria-hidden="true"></div>
+  <div class="toast-wadah" id="toast" aria-live="polite"></div>
+  <noscript><div style="padding:24px">Admin Console membutuhkan JavaScript.</div></noscript>
+
+  <script src="js/config.js?v=1.0.0" defer></script>
+  <script src="js/ikon.js?v=1.0.0" defer></script>
+  <script src="js/responsif.js?v=1.0.0" defer></script>
+  <script src="js/data.js?v=1.0.0" defer></script>
+  <script src="js/bantu.js?v=1.0.0" defer></script>
+  <script src="js/admin.js?v=1.0.0" defer></script>
+  <script src="js/admin-poin.js?v=1.0.0" defer></script>
+  <script src="js/admin-sistem.js?v=1.0.0" defer></script>
+</body>
+</html>

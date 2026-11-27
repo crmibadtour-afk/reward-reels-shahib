@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600"><defs><linearGradient id="ge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F5D061"/><stop offset=".48" stop-color="#D4AF37"/><stop offset="1" stop-color="#B8912A"/></linearGradient>
+<radialGradient id="st" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="#F6F1E7"/><stop offset="1" stop-color="#E8DDC8"/></radialGradient>
+<radialGradient id="bay" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
+<rect width="800" height="600" fill="url(#st)"/><g opacity=".5"><g transform="translate(560 30) scale(3.4)" fill="none" stroke="#D4AF37" stroke-opacity=".16" stroke-width="1">
+<path d="M28 6l6.4 15.6L50 28l-15.6 6.4L28 50l-6.4-15.6L6 28l15.6-6.4z"/><rect x="16" y="16" width="24" height="24" transform="rotate(45 28 28)"/><rect x="16" y="16" width="24" height="24"/><circle cx="28" cy="28" r="4"/></g>
+</g><ellipse cx="400" cy="520" rx="170" ry="26" fill="url(#bay)"/>
+<rect x="330" y="70" width="140" height="22" rx="11" fill="none" stroke="#2A2A2E" stroke-width="12"/><rect x="352" y="80" width="12" height="70" fill="#2A2A2E"/><rect x="436" y="80" width="12" height="70" fill="#2A2A2E"/>
+<rect x="270" y="140" width="260" height="360" rx="34" fill="#151518"/><rect x="270" y="140" width="260" height="360" rx="34" fill="none" stroke="url(#ge)" stroke-width="5"/>
+<rect x="318" y="168" width="20" height="304" rx="10" fill="#1F1F24"/><rect x="366" y="168" width="20" height="304" rx="10" fill="#1F1F24"/><rect x="414" y="168" width="20" height="304" rx="10" fill="#1F1F24"/><rect x="462" y="168" width="20" height="304" rx="10" fill="#1F1F24"/>
+<g transform="translate(400 300)"><circle r="34" fill="none" stroke="url(#ge)" stroke-width="3"/><path d="M0-22l5 11 12-5-5 12 11 5-11 5 5 12-12-5-5 11-5-11-12 5 5-12-11-5 11-5-5-12 12 5z" fill="url(#ge)"/></g>
+<rect x="300" y="498" width="26" height="22" rx="8" fill="#2A2A2E"/><rect x="474" y="498" width="26" height="22" rx="8" fill="#2A2A2E"/></svg>
