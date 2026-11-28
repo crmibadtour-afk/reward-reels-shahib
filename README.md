@@ -1,6 +1,6 @@
 # Reward Content Reels — SHAHIB IbadTour
 
-Portal member, leaderboard, dan Admin Console untuk program **syiar Reels** SHAHIB IbadTour. Member mengunduh materi video harian, memposting di WA Story, lalu melapor dengan screenshot. Admin memverifikasi laporan dan poin terkumpul otomatis. Poin bisa ditukar hadiah lewat WhatsApp.
+Portal member, leaderboard, dan Admin Console untuk program **syiar Reels** SHAHIB IbadTour (v1.2.0). Member mengunduh materi video harian, memposting di WA Story, lalu melapor dengan screenshot. Admin memverifikasi laporan dan poin terkumpul otomatis. Poin bisa ditukar hadiah lewat WhatsApp.
 
 - **Portal Member**: `index.html`. Mobile-first (360–420 px) sampai desktop, bisa dipasang sebagai aplikasi (PWA).
 - **Admin Console**: `admin.html`.
@@ -17,14 +17,19 @@ Portal member, leaderboard, dan Admin Console untuk program **syiar Reels** SHAH
 - **Buku Kas Poin** & riwayat laporan, tema terang/gelap, dan opsi kurangi animasi.
 - Pembeda jelas **Saldo Poin Aktif** (untuk tukar hadiah) dan **Total Poin Syiar** (untuk peringkat).
 - Gambar latar pita hero per halaman yang diatur Admin, dengan lapisan gelap otomatis agar teks tetap terbaca.
+- **Materi**: kumpulan semua materi yang pernah diunggah (cari, filter, putar, unduh, salin caption, lapor).
+- **Tugas Tambahan**: tugas opsional berpoin (follow, subscribe, bagikan, testimoni) dengan bukti screenshot/link/teks.
+- **Scene video** di halaman Masuk: sampul YouTube Shorts / Instagram / TikTok / Drive yang bergulir otomatis, diputar di pop-up.
+- **Biodata Saya** di Profil (isian yang diizinkan Admin).
 
 **Admin Console**
 - Dashboard: KPI, grafik tren, donut status, antrean, Top 5.
 - Verifikasi Cepat: grid/tabel, setujui massal yang normal, tolak dengan alasan cepat.
 - Input Laporan Manual: satuan atau massal 3 langkah, mencegah duplikat.
 - Penyesuaian Poin, Pengaturan Poin & Promo (override per video > promo > standar), Katalog Hadiah, Klaim Reward (batal = poin & stok kembali).
-- Materi Video Reels, Kelola Member (Magic Link, leaderboard on/off, aksi massal), CRM Kontak (Nama · Email · WA, tag, opt-out, timeline).
-- Aturan Lapor & Waktu, Pusat WhatsApp (Fonnte: notifikasi otomatis, blast batch 10/20/50, deteksi nomor WA, pengingat harian), Tampilan & Klasemen (termasuk Gambar Latar Portal: tempel link atau unggah ke Drive, pratinjau per halaman).
+- Materi Video Reels (thumbnail otomatis dari video / pilih frame / unggah), Tugas Tambahan (verifikasi bukti), Kelola Member (No. Member manual, biodata dinamis, poin selamat datang opsional, Magic Link, leaderboard on/off, aksi massal), CRM Kontak (Nama · Email · WA, tag, opt-out, timeline).
+- Aturan Lapor & Waktu, Pusat WhatsApp (Fonnte: notifikasi otomatis, blast, **Pengiriman Aman** dengan jeda & istirahat acak, batas harian, jam kirim, indikator mengetik, pemanasan nomor, variasi kalimat `{a|b}`, deteksi nomor WA, pengingat harian), Tampilan & Klasemen (pratinjau langsung 6 halaman, logo & ikon HP, scene video, gambar latar).
+- Semua kolom gambar: unggah file dengan atur posisi + zoom dan panduan ukuran, tersimpan ke Drive. Kategori poin & hadiah bisa diketik bebas dan dikelola.
 - Ekspor Excel/PDF, Audit Log, Import Data (dry-run, aman diulang), dan Akun Admin (Superadmin/Admin).
 
 ## Struktur
@@ -33,8 +38,8 @@ Portal member, leaderboard, dan Admin Console untuk program **syiar Reels** SHAH
 index.html · admin.html · manifest.webmanifest · sw.js
 css/   responsif.css (mesin gerak & layout) · tema.css (hitam-emas) · member.css · admin.css
 js/    config.js (URL /exec) · data.js (cache SWR + batch) · responsif.js (router instan)
-       bantu.js · member.js · admin.js · admin-poin.js · admin-sistem.js · ikon.js (Lucide)
-assets/ logo, ikon PWA, gambar demo
+       bantu.js · member.js · admin.js · admin-poin.js · admin-sistem.js · admin-gambar.js · admin-tugas.js · ikon.js (Lucide)
+assets/ logo, ikon/ (ikon PWA — ganti dengan hasil "Buat ikon dari logo"), gambar demo
 ```
 
 ## Konfigurasi

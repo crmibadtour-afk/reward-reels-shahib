@@ -194,3 +194,39 @@ h1, h2, h3 { letter-spacing: -.02em; }
 @keyframes bilahMuat { 0% { transform: scaleX(0); } 60% { transform: scaleX(1); opacity: .45; } 100% { transform: scaleX(1); opacity: 0; } }
 .video-bingkai { position: relative; aspect-ratio: 9 / 16; max-height: 68vh; margin: 0 auto; border-radius: 18px; overflow: hidden; background: #000; box-shadow: var(--bayang-2); }
 .video-bingkai video, .video-bingkai iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; background: #000; }
+
+/* =====================================================================
+ * v1.2 — komponen bersama: kartu tugas tambahan, ikon tugas, video embed
+ * ===================================================================== */
+.tg-ikon { flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #fff; background: #0E0E10; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .45); }
+.tg-ikon .ik { width: 21px; height: 21px; }
+.tg-ikon.besar { width: 52px; height: 52px; border-radius: 16px; }
+.tg-ikon.ig { background: linear-gradient(140deg, #F58529 0%, #DD2A7B 52%, #8134AF 100%); }
+.tg-ikon.yt { background: linear-gradient(150deg, #FF3B30, #C4001A); }
+.tg-ikon.tt { background: linear-gradient(150deg, #1F1F22, #000); box-shadow: inset 2px 0 0 #25F4EE, inset -2px 0 0 #FE2C55, 0 6px 16px -8px rgba(0, 0, 0, .45); }
+.tg-ikon.fb { background: linear-gradient(150deg, #3B82F6, #1D4ED8); }
+.tg-ikon.wa { background: linear-gradient(150deg, #34D399, #128C4B); }
+.tg-ikon.emas { background: var(--emas-grad); color: #0E0E10; }
+.tugas-k { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 20px; background: var(--kartu); border: 1px solid var(--garis); box-shadow: var(--bayang-1); transition: transform .25s var(--kurva), box-shadow .25s var(--kurva), border-color .25s var(--kurva); min-width: 0; }
+.tugas-k:hover { transform: translateY(-2px); box-shadow: var(--bayang-md); border-color: var(--garis-emas); }
+.tugas-k .tg-atas { display: flex; gap: 12px; align-items: center; }
+.tugas-k .tg-atas b { display: block; font: 750 14.5px/1.3 var(--f-judul); color: var(--tinta); }
+.tugas-k .tg-atas small { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; font-size: 11.5px; color: var(--redup); margin-top: 2px; }
+.tugas-k .tg-atas small .ik { width: 12px; height: 12px; color: var(--merek-tua); }
+.tugas-k p { font-size: 13px; line-height: 1.5; color: var(--tinta-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tugas-k .tg-tombol { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+.tugas-k .tg-tombol .btn { flex: 1 1 auto; }
+.tugas-k.prev { pointer-events: none; }
+.tg-status { display: flex; gap: 7px; align-items: flex-start; font-size: 12.5px; line-height: 1.45; padding: 9px 11px; border-radius: 12px; background: var(--isian); color: var(--tinta-2); }
+.tg-status .ik { flex: none; margin-top: 2px; }
+.tg-status.ok { background: var(--st-ok-bg); color: var(--st-ok); }
+.tg-status.tunggu { background: var(--st-tunggu-bg); color: var(--st-tunggu); }
+.tg-status.tolak { background: var(--st-tolak-bg); color: var(--st-tolak); }
+.tg-batas { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--redup); }
+.tugas-k.st-disetujui { background: linear-gradient(180deg, var(--kartu), var(--kartu-2)); }
+.tugas-k.st-penuh { opacity: .7; }
+/* video embed (YouTube / Instagram / TikTok) di jendela pop-up */
+.video-bingkai.embed-instagram, .video-bingkai.embed-tiktok { aspect-ratio: auto; height: min(78vh, 740px); max-height: none; width: min(100%, 420px); background: #fff; }
+.video-bingkai.embed-instagram iframe, .video-bingkai.embed-tiktok iframe { background: #fff; object-fit: initial; }
+.video-bingkai .vb-muat { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; background: rgba(0, 0, 0, .35); }
+.gbr-gagal { object-fit: contain !important; background: var(--isian); }

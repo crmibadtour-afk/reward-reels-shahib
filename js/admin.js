@@ -112,7 +112,7 @@
     ['Ikhtisar', [['dashboard', 'Dashboard', 'dashboard'], ['verifikasi', 'Verifikasi Cepat', 'pindai', 'menunggu']]],
     ['Verifikasi & Laporan', [['manual', 'Input Laporan Manual', 'papan']]],
     ['Poin & Reward', [['poin', 'Penyesuaian Poin', 'koin'], ['promo', 'Pengaturan Poin & Promo', 'toa'], ['katalog', 'Katalog Hadiah', 'hadiah'], ['klaim', 'Klaim Reward', 'paket', 'klaim']]],
-    ['Konten & Member', [['materi', 'Materi Video Reels', 'video'], ['member', 'Kelola Member Syiar', 'users'], ['crm', 'CRM Kontak', 'kontak']]],
+    ['Konten & Member', [['materi', 'Materi Video Reels', 'video'], ['tugas', 'Tugas Tambahan', 'bintang', 'tugas'], ['member', 'Kelola Member Syiar', 'users'], ['crm', 'CRM Kontak', 'kontak']]],
     ['Pengaturan', [['aturan', 'Aturan Lapor & Waktu', 'jam'], ['wa', 'Pusat WhatsApp', 'pesan', 'notifGagal'], ['tampilan', 'Tampilan & Klasemen', 'palet'], ['audit', 'Ekspor & Audit Log', 'audit'], ['import', 'Import Data', 'upload', null, true], ['akun', 'Akun Admin', 'kunci', null, true]]]
   ];
   var JUDUL = {}; MENU.forEach(function (g) { g[1].forEach(function (m) { JUDUL[m[0]] = [g[0], m[1]]; }); });
@@ -165,6 +165,7 @@
       '<a href="#/verifikasi">' + ik('pindai') + 'Laporan menunggu verifikasi <span class="n chip menunggu">' + (d.menunggu || 0) + '</span></a>' +
       '<a href="#/verifikasi?tab=perhatian">' + ik('peringatan') + 'Perlu perhatian (flag) <span class="n chip ditolak">' + (d.perhatian || 0) + '</span></a>' +
       '<a href="#/klaim">' + ik('paket') + 'Klaim reward diproses <span class="n chip diproses">' + (d.klaim || 0) + '</span></a>' +
+      '<a href="#/tugas?tab=bukti">' + ik('bintang') + 'Bukti tugas tambahan menunggu <span class="n chip menunggu">' + (d.tugas || 0) + '</span></a>' +
       '<a href="#/wa?tab=antrean">' + ik('pesan') + 'Notifikasi WA gagal <span class="n chip">' + (d.notifGagal || 0) + '</span></a>';
     qs('#btn-lonceng').parentNode.appendChild(m);
     m.addEventListener('click', function () { m.remove(); });
@@ -208,7 +209,8 @@
   function tampilLogin() {
     tampilShell(false);
     var L = qs('#login');
-    L.innerHTML = '<div class="login-admin"><section class="kiri"><div style="display:flex;align-items:center;gap:12px"><img src="assets/logo.svg" alt="" style="width:46px;height:46px;border-radius:14px"><div><b style="color:var(--emas-terang);letter-spacing:.06em">SHAHIB TRAVEL</b><br><small style="color:rgba(244,239,230,.6);letter-spacing:.16em;font-size:10.5px;font-weight:700">ADMIN CONSOLE</small></div></div>' +
+    var brand = {}; try { brand = JSON.parse(localStorage.getItem('rr_brand') || '{}') || {}; } catch (x) { }
+    L.innerHTML = '<div class="login-admin"><section class="kiri"><div style="display:flex;align-items:center;gap:12px"><img data-app="logo" src="' + e(R.logoApp(brand)) + '" alt="" style="width:46px;height:46px;border-radius:14px;object-fit:contain"><div><b style="color:var(--emas-terang);letter-spacing:.06em;text-transform:uppercase" data-app="org">' + e(brand.APP_ORG || 'SHAHIB Travel') + '</b><br><small style="color:rgba(244,239,230,.6);letter-spacing:.16em;font-size:10.5px;font-weight:700">ADMIN CONSOLE</small></div></div>' +
       '<div><h1>Kelola syiar reels, poin, dan hadiah dalam satu konsol.</h1><p>Verifikasi ratusan laporan per hari dengan Quick Review, atur promo poin dinamis, dan kirim notifikasi WhatsApp otomatis.</p>' +
       '<div class="fitur"><div>' + ik('pindai') + 'Verifikasi cepat & persetujuan massal</div><div>' + ik('toa') + 'Poin dinamis: standar, promo berbatas waktu, override per video</div><div>' + ik('perisai') + 'Audit lengkap & data aman di Script Properties</div></div></div>' +
       '<small style="color:rgba(244,239,230,.45)">Reward Content Reels · SHAHIB IbadTour</small></section>' +

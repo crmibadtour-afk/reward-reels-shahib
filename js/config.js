@@ -5,5 +5,5 @@
  * ===================================================================== */
 window.CONFIG = {
   GAS_URL: 'https://script.google.com/macros/s/AKfycbxt8K-mDodOzIJ1XEBf9xssXT0OJavKaMkVmCM19gIiJUcEOfibtkLfq_aWtJCqd0dC7g/exec',
-  VERSI: '1.1.0'
+  VERSI: '1.2.0'
 };

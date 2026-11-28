@@ -145,7 +145,8 @@
           '<section class="kartu pad masuk-4"><h2 style="font-size:17px">' + ik('perisai') + ' Akses Member &amp; Klaim</h2>' +
           '<label class="baris-pengaturan"><span><b>Verifikasi 4 digit WA saat masuk</b><small>Setelah memilih nama, member wajib mengetik 4 digit terakhir nomor WA-nya. Mencegah orang lain masuk dengan nama Anda.</small></span>' + ADM.saklar('AKSES_VERIFIKASI_4DIGIT', /^YA$/i.test(s.AKSES_VERIFIKASI_4DIGIT)) + '</label>' +
           '<div class="form" style="margin-top:6px">' + ADM.fld('Batas klaim / member / bulan', ADM.inp('BATAS_KLAIM_BULANAN', s.BATAS_KLAIM_BULANAN, 'type="number" min="0"'), 'BATAS_KLAIM_BULANAN', 'l3', '0 = tanpa batas') +
-          ADM.fld('Bonus member baru (poin)', ADM.inp('BONUS_GABUNG', s.BONUS_GABUNG, 'type="number" min="0"'), 'BONUS_GABUNG', 'l3') + '</div></section></div></form>' +
+          ADM.fld('Bonus member baru (poin)', ADM.inp('BONUS_GABUNG', s.BONUS_GABUNG, 'type="number" min="0"'), 'BONUS_GABUNG', 'l3', 'Jumlah bawaan; bisa diubah per member.') + '</div>' +
+          '<label class="baris-pengaturan"><span><b>Beri poin selamat datang otomatis</b><small>Bila aktif, centang "Beri poin selamat datang" di form Tambah Member langsung tercentang. Admin tetap bisa mematikannya per member.</small></span>' + ADM.saklar('BONUS_GABUNG_AKTIF', /^YA$/i.test(s.BONUS_GABUNG_AKTIF)) + '</label></section></div></form>' +
           '<section class="kartu masuk-4" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;padding:18px 20px 8px;gap:10px;flex-wrap:wrap"><div><h2 style="font-size:17px">' + ik('papan') + ' Pertanyaan Tambahan di Form Laporan</h2><p class="redup" style="font-size:12.5px">Tampil di bottom sheet lapor member; jawaban tersimpan di kolom <b>Jawaban_Tambahan</b>.</p></div>' +
           (sup ? '<button type="button" class="btn kecil" data-a="tambahF">' + ik('plus') + 'Tambah Pertanyaan</button>' : '') + '</div>' +
           ADM.tabel(['#', 'Label pertanyaan', 'Tipe', 'Opsi (pisah |)', 'Wajib', 'Aktif', ''], st.form.map(function (x, i) {
@@ -167,7 +168,7 @@
           simpan: function (t) {
             ambilFormF(); var x = ADM.ambil(f), nilai = {};
             ['JAM_UPLOAD_MULAI', 'JAM_UPLOAD_SELESAI', 'MODE_BATAS_LAPOR', 'JAM_BATAS_LAPOR', 'MIN_VIEWERS', 'MODE_VALIDASI', 'TARGET_HARIAN', 'BATAS_KLAIM_BULANAN', 'BONUS_GABUNG'].forEach(function (k) { nilai[k] = x[k]; });
-            nilai.AKSES_VERIFIKASI_4DIGIT = x.AKSES_VERIFIKASI_4DIGIT ? 'YA' : 'TIDAK';
+            nilai.AKSES_VERIFIKASI_4DIGIT = x.AKSES_VERIFIKASI_4DIGIT ? 'YA' : 'TIDAK'; nilai.BONUS_GABUNG_AKTIF = x.BONUS_GABUNG_AKTIF ? 'YA' : 'TIDAK';
             MR.UI.kerja(t, function () { return API.T('adm.pengaturan.simpan', { nilai: nilai }).then(function () { return API.T('adm.form.simpan', { fields: st.form }); }); }, { form: f }).then(function () {
               st.form = null; API.Cache.buang(/^adm\.|^member\.|^pub\./); MR.UI.toast('Aturan lapor & form laporan tersimpan.', 'ok'); MR.Router.muatUlang();
             }).catch(function () { });
@@ -196,15 +197,21 @@
     var aud = { sumber: st.sumber === 'terpilih' ? 'crm' : st.sumber, manual: st.manual || '' };
     return Promise.all([API.Q('wa.audience', aud, { segar: 60000 }), API.Q('wa.blastList', {}, { segar: 15000 })]).then(function (res) {
       if (ctx.basi()) return;
-      var a = res[0], bl = res[1].rows, terpilih = W.__penerimaBlast;
+      var a = res[0], bl = res[1].rows, aman = res[1].aman || null, terpilih = W.__penerimaBlast;
       var rows = st.sumber === 'terpilih' && terpilih ? a.rows.filter(function (r) { return terpilih.indexOf(r.id) > -1; }) : a.rows;
       var kirim = rows.filter(function (r) { return r.valid && !r.ganda && !r.optOut && (!st.hanyaWA || r.statusWA === 'Terdaftar'); });
-      var jedaRata = (function (j) { var p = String(st.jeda || '5').split('-').map(Number); return p.length > 1 ? (p[0] + p[1]) / 2 : p[0] || 5; })(), nb = Math.ceil(kirim.length / st.ukuran);
-      var contoh = rows[0] || { nama: 'Ahmad Hidayat' }, isiPrev = st.pesan.replace(/\{nama\}/g, contoh.nama).replace(/\{link\}/g, 'https://…/?m=SHB-0007.xxxx').replace(/\{institusi\}/g, 'SHAHIB IbadTour').replace(/\{app\}/g, 'Reward Reels');
+      var estimasi = (function () {
+        if (!aman || !kirim.length) return '';
+        var jd = (aman.jeda[0] + aman.jeda[1]) / 2, gl = (aman.gel[0] + aman.gel[1]) / 2, is = (aman.ist[0] + aman.ist[1]) / 2;
+        var perMenit = gl / (gl * jd / 60 + is), menit = Math.ceil(kirim.length / perMenit), hari = Math.ceil(kirim.length / Math.max(1, aman.batas));
+        return hari > 1 ? '±' + hari + ' hari (batas ' + aman.batas + ' pesan/hari)' : menit < 60 ? '±' + Math.max(1, menit) + ' menit' : '±' + (Math.round(menit / 6) / 10) + ' jam';
+      })();
+      var contoh = rows[0] || { nama: 'Ahmad Hidayat' }, acak = function (t) { return String(t).replace(/\{([^{}\n]*\|[^{}\n]*)\}/g, function (m, i) { var p = i.split('|'); return p[Math.floor(Math.random() * p.length)]; }); };
+      var isiPrev = acak(st.pesan).replace(/\{nama\}/g, contoh.nama).replace(/\{link\}/g, 'https://…/?m=SHB-0007.xxxx').replace(/\{institusi\}/g, 'SHAHIB IbadTour').replace(/\{app\}/g, 'Reward Reels');
       var aktif = bl.filter(function (b) { return b.status === 'Berjalan'; })[0];
-      ctx.el.innerHTML = atas + (aktif ? '<section class="kartu pad masuk" style="margin-bottom:16px;box-shadow:inset 3px 0 0 var(--emas),var(--bayang-1)"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div><span class="chip diproses">Blast berjalan</span><h3 style="margin-top:8px">' + e(aktif.judul) + '</h3><small class="redup">' + aktif.terkirim + ' terkirim · ' + aktif.gagal + ' gagal · ' + aktif.sisa + ' sisa · batch ' + aktif.ukuran + ' · jeda ' + e(aktif.jeda) + ' dtk</small></div>' +
-        '<div style="display:flex;gap:8px"><button type="button" class="btn emas" data-a="batch" data-id="' + e(aktif.id) + '">' + ik('play') + 'Kirim Batch Berikutnya</button><button type="button" class="btn bahaya" data-a="stop" data-id="' + e(aktif.id) + '">Hentikan</button></div></div>' +
-        '<div class="progres-blast" style="margin-top:12px"><i style="transform:scaleX(' + aktif.persen / 100 + ')"></i></div><small class="redup" style="display:block;margin-top:8px">Server tetap mengirim 1 batch/menit walau halaman ini ditutup.</small></section>' : '') +
+      ctx.el.innerHTML = atas + (aktif ? '<section class="kartu pad masuk" style="margin-bottom:16px;box-shadow:inset 3px 0 0 var(--emas),var(--bayang-1)"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div><span class="chip diproses">Blast berjalan</span><h3 style="margin-top:8px">' + e(aktif.judul) + '</h3><small class="redup">' + aktif.terkirim + ' terkirim · ' + aktif.gagal + ' gagal · ' + aktif.sisa + ' sisa</small></div>' +
+        '<div style="display:flex;gap:8px"><button type="button" class="btn emas" data-a="batch" data-id="' + e(aktif.id) + '">' + ik('play') + 'Proses Sekarang</button><button type="button" class="btn bahaya" data-a="stop" data-id="' + e(aktif.id) + '">Hentikan</button></div></div>' +
+        '<div class="progres-blast" style="margin-top:12px"><i style="transform:scaleX(' + aktif.persen / 100 + ')"></i></div><small class="redup" style="display:block;margin-top:8px">' + ik('perisai', 'kecil') + ' Server mengirim bertahap dengan jeda acak & istirahat aman walau halaman ini ditutup' + (aman ? ' · ' + e(aman.teks) + (aman.lanjut && aman.alasan ? ' (lanjut ±' + e(aman.lanjut) + ' WIB)' : '') : '') + '.</small></section>' : '') +
         '<div class="grid g2" style="align-items:start"><section class="kartu pad masuk"><h2 style="font-size:17px">1. Pilih Sasaran</h2><div class="chips bungkus" style="margin:12px 0">' + [['crm', 'Semua kontak CRM'], ['belum_lapor', 'Member belum lapor hari ini'], ['manual', 'Tempel nomor manual']].concat(terpilih ? [['terpilih', terpilih.length + ' kontak terpilih']] : []).map(function (x) {
           return '<button type="button" data-a="sumber" data-s="' + x[0] + '" class="' + (st.sumber === x[0] ? 'aktif' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         (st.sumber === 'manual' ? '<div class="fld"><textarea class="inp" id="manual" rows="5" placeholder="081234567890|Nama Penerima (satu per baris)">' + e(st.manual || '') + '</textarea><button type="button" class="btn kecil" data-a="muatManual" style="margin-top:8px">' + ik('users') + 'Muat Penerima</button></div>' : '') +
@@ -215,24 +222,25 @@
           return '<tr style="' + (!r.valid || r.ganda || r.optOut ? 'opacity:.45' : '') + '">' + ADM.td('Nama', '<b>' + e(r.nama) + '</b>' + (r.optOut ? ' <small class="redup">opt-out</small>' : '') + (r.ganda ? ' <small class="redup">ganda</small>' : ''), 'utama-m') + ADM.td('Nomor', '<span class="mono">' + e(r.hp || '—') + '</span>') + ADM.td('WA', waBadge(r.statusWA)) + '</tr>';
         }), 'Belum ada penerima') + '</div></section>' +
         '<section class="kartu pad masuk-2"><h2 style="font-size:17px">2. Tulis Pesan</h2><div class="form" style="margin-top:12px">' + ADM.fld('Judul internal', ADM.inp('judul', st.judul || 'Pengingat syiar ' + F.tgl(F.hariIniWIB())), 'judul') +
-        '<div class="fld" data-k="pesan"><label>Isi pesan</label><div class="chip-var">' + ['{nama}', '{link}', '{institusi}', '{app}'].map(function (v) { return '<button type="button" data-a="var" data-v="' + v + '">' + v + '</button>'; }).join('') + '</div><textarea class="inp" id="pesan" rows="7">' + e(st.pesan) + '</textarea><span class="galat"></span></div>' +
-        '<div class="fld"><span class="label-kecil">Pratinjau (penerima pertama)</span><div class="wa-preview"><div class="gel">' + e(isiPrev) + '<small>' + F.jamWIB() + ' ✓✓</small></div></div></div>' +
-        '<div class="fld l3"><label>3. Ukuran batch</label><div class="seg-batch">' + [10, 20, 50].map(function (n) { return '<button type="button" data-a="ukuran" data-n="' + n + '" class="' + (st.ukuran === n ? 'aktif' : '') + '">' + n + '</button>'; }).join('') + '</div></div>' +
-        ADM.fld('Jeda antarpesan (detik)', ADM.inp('jeda', st.jeda || '5', 'id="jeda" placeholder="5 atau 3-8"'), 'jeda', 'l3') +
-        '<div class="fld"><div class="peringatan-dup" style="background:var(--isian);color:var(--tinta-2)">' + ik('info') + '<span><b>' + kirim.length + ' penerima → ' + nb + ' batch</b> · estimasi ±' + Math.max(1, Math.round(kirim.length * jedaRata / 60)) + ' menit. Tips anti-banned: mulai batch 10, jeda acak ≥ 5 detik, nomor pengirim "hangat".</span></div></div>' +
+        '<div class="fld" data-k="pesan"><label>Isi pesan</label><div class="chip-var">' + ['{nama}', '{link}', '{institusi}', '{app}'].map(function (v) { return '<button type="button" data-a="var" data-v="' + v + '">' + v + '</button>'; }).join('') +
+          '<button type="button" data-a="var" data-v="{Halo|Assalamu\'alaikum|Salam hangat}" title="Variasi kalimat: dipilih acak per penerima">' + ik('ulang', 'kecil') + 'Variasi {a|b}</button></div><textarea class="inp" id="pesan" rows="7">' + e(st.pesan) + '</textarea>' +
+          '<small class="redup" style="display:block;margin-top:4px">' + ik('kilau', 'kecil') + ' Tulis <b>{Halo|Assalamu\'alaikum}</b> → tiap penerima mendapat salah satu secara acak, sehingga pesan tidak seragam.</small><span class="galat"></span></div>' +
+        '<div class="fld"><div style="display:flex;justify-content:space-between;align-items:center"><span class="label-kecil">Pratinjau (penerima pertama)</span><button type="button" class="btn hantu kecil" data-a="acakPrev">' + ik('ulang', 'kecil') + 'Acak variasi</button></div><div class="wa-preview"><div class="gel">' + e(isiPrev) + '<small>' + F.jamWIB() + ' ✓✓</small></div></div></div>' +
+        '<div class="fld"><div class="aman-mini">' + ik('perisai') + '<span><b>' + kirim.length + ' penerima</b> dikirim bertahap · profil <b>' + e(aman ? aman.label : 'Aman') + '</b>' + (aman ? ': jeda acak ' + aman.jeda.join('–') + ' dtk, istirahat ' + aman.ist.join('–') + ' mnt tiap ' + aman.gel.join('–') + ' pesan, maks ' + aman.batas + '/hari, jam ' + e(aman.jamKirim) : '') +
+          (estimasi ? ' · estimasi selesai <b>' + estimasi + '</b>' : '') + '.' + (ADM.me && ADM.me.super ? ' <a href="#/wa?tab=konfig">Ubah</a>' : '') + '</span></div></div>' +
         '<div class="fld"><button type="button" class="btn emas tinggi" data-a="mulai"' + (kirim.length ? '' : ' disabled') + '>' + ik('rocket') + 'Mulai Blast (' + kirim.length + ' nomor)</button></div></div></section></div>' +
-        '<section class="kartu masuk-3" style="margin-top:16px"><div style="padding:16px 20px 6px"><h2 style="font-size:17px">' + ik('riwayat') + ' Riwayat Blast</h2></div>' + ADM.tabel(['Judul', 'Sasaran', 'Batch · Jeda', 'Progres', 'Status', ''], bl.map(function (b) {
-          return '<tr>' + ADM.td('Judul', '<b>' + e(b.judul) + '</b><br><small class="redup">' + e(F.tglJam(b.tgl)) + ' · ' + e(b.oleh) + '</small>', 'utama-m') + ADM.td('Sasaran', '<small>' + e(b.sasaran || '-') + '</small>') + ADM.td('Batch', b.ukuran + ' · ' + e(b.jeda) + ' dtk') +
+        '<section class="kartu masuk-3" style="margin-top:16px"><div style="padding:16px 20px 6px"><h2 style="font-size:17px">' + ik('riwayat') + ' Riwayat Blast</h2></div>' + ADM.tabel(['Judul', 'Sasaran', 'Jeda', 'Progres', 'Status', ''], bl.map(function (b) {
+          return '<tr>' + ADM.td('Judul', '<b>' + e(b.judul) + '</b><br><small class="redup">' + e(F.tglJam(b.tgl)) + ' · ' + e(b.oleh) + '</small>', 'utama-m') + ADM.td('Sasaran', '<small>' + e(b.sasaran || '-') + '</small>') + ADM.td('Jeda', e(b.jeda) + ' dtk') +
             ADM.td('Progres', '<div style="min-width:120px"><div class="progres-blast"><i style="transform:scaleX(' + b.persen / 100 + ')"></i></div><small class="redup">' + b.terkirim + '/' + b.total + ' · gagal ' + b.gagal + '</small></div>') + ADM.td('Status', ADM.chip(b.status)) +
-            ADM.td('', b.status === 'Berjalan' ? '<button type="button" class="btn kecil" data-a="batch" data-id="' + e(b.id) + '">Kirim batch</button>' : '') + '</tr>';
+            ADM.td('', b.status === 'Berjalan' ? '<button type="button" class="btn kecil" data-a="batch" data-id="' + e(b.id) + '">Proses</button>' : '') + '</tr>';
         }), 'Belum ada blast') + '</section>';
-      function ambilPesan() { st.pesan = qs('#pesan', ctx.el).value; st.jeda = qs('#jeda', ctx.el).value; st.judul = qs('[name=judul]', ctx.el).value; }
+      function ambilPesan() { st.pesan = qs('#pesan', ctx.el).value; st.judul = qs('[name=judul]', ctx.el).value; }
       ctx.aksi({
         tab: function (t) { st.tab = t.dataset.t; MR.Router.muatUlang(); },
         sumber: function (t) { ambilPesan(); st.sumber = t.dataset.s; if (st.sumber !== 'terpilih') W.__penerimaBlast = null; MR.Router.muatUlang(); },
         muatManual: function () { ambilPesan(); st.manual = qs('#manual', ctx.el).value; MR.Router.muatUlang(); },
         hanyaWA: function (t) { ambilPesan(); st.hanyaWA = t.checked; MR.Router.tampilkan({ diam: true }); },
-        ukuran: function (t) { ambilPesan(); st.ukuran = Number(t.dataset.n); MR.Router.tampilkan({ diam: true }); },
+        acakPrev: function () { ambilPesan(); MR.Router.tampilkan({ diam: true }); },
         var: function (t) { var ta = qs('#pesan', ctx.el), p = ta.selectionStart || ta.value.length; ta.value = ta.value.slice(0, p) + t.dataset.v + ta.value.slice(p); ta.focus(); },
         deteksi: function (t) {
           var nomor = rows.filter(function (r) { return r.valid && !r.statusWA; }).map(function (r) { return r.hp; });
@@ -247,13 +255,13 @@
         mulai: function (t) {
           ambilPesan();
           if (!st.pesan.trim()) { MR.UI.tandaiGalat(ctx.el, { pesan: 'Tulis isi pesan' }); return; }
-          MR.UI.konfirmasi({ judul: 'Mulai blast ' + kirim.length + ' nomor?', pesan: nb + ' batch × ' + st.ukuran + ' pesan, jeda ' + st.jeda + ' detik. Blast bisa dihentikan kapan saja.', ok: 'Mulai Blast' }).then(function (ya) {
+          MR.UI.konfirmasi({ judul: 'Mulai blast ' + kirim.length + ' nomor?', pesan: 'Pesan dikirim bertahap dengan Pengiriman Aman' + (estimasi ? ' (estimasi ' + estimasi + ')' : '') + '. Blast bisa dihentikan kapan saja.', ok: 'Mulai Blast' }).then(function (ya) {
             if (!ya) return;
-            ADM.simpan(t, 'wa.blastCreate', { judul: st.judul, pesan: st.pesan, ukuranBatch: st.ukuran, jeda: st.jeda, sasaran: st.sumber === 'belum_lapor' ? 'Member belum lapor hari ini' : st.sumber === 'manual' ? 'Nomor manual' : st.sumber === 'terpilih' ? 'Kontak CRM terpilih' : 'Semua kontak CRM',
+            ADM.simpan(t, 'wa.blastCreate', { judul: st.judul, pesan: st.pesan, sasaran: st.sumber === 'belum_lapor' ? 'Member belum lapor hari ini' : st.sumber === 'manual' ? 'Nomor manual' : st.sumber === 'terpilih' ? 'Kontak CRM terpilih' : 'Semua kontak CRM',
               penerima: kirim.map(function (r) { return { hp: r.hp, nama: r.nama, ref: r.ref || '' }; }) }, { buang: /^wa\.|^notif\./ }).then(function () { W.__penerimaBlast = null; }).catch(function () { });
           });
         },
-        batch: function (t) { ADM.simpan(t, 'wa.blastProcess', { blastId: t.dataset.id }, { buang: /^wa\.|^notif\.|^crm\./, toast: false }).then(function (h) { MR.UI.toast(h.blast ? h.blast.terkirim + '/' + h.blast.total + ' terkirim' : (h.proses.info || 'Batch diproses'), 'ok'); }).catch(function () { }); },
+        batch: function (t) { ADM.simpan(t, 'wa.blastProcess', { blastId: t.dataset.id }, { buang: /^wa\.|^notif\.|^crm\./, toast: false }).then(function (h) { MR.UI.toast((h.blast ? h.blast.terkirim + '/' + h.blast.total + ' terkirim. ' : '') + (h.proses.info || ''), h.proses.ditunda ? 'info' : 'ok'); }).catch(function () { }); },
         stop: function (t) { MR.UI.konfirmasi({ judul: 'Hentikan blast?', pesan: 'Pesan yang belum terkirim akan dibatalkan.', ok: 'Hentikan', bahaya: true }).then(function (ya) { if (ya) ADM.simpan(t, 'wa.blastStop', { blastId: t.dataset.id }, { buang: /^wa\.|^notif\./ }).catch(function () { }); }); }
       });
     });
@@ -274,11 +282,37 @@
         }), 'Antrean kosong. Aktifkan WhatsApp di tab Konfigurasi agar notifikasi otomatis terkirim.') + '</section>';
       ctx.aksi({
         tab: function (t) { st.tab = t.dataset.t; MR.Router.muatUlang(); },
-        proses: function (t) { ADM.simpan(t, 'notif.processNow', {}, { buang: /^notif\.|^wa\./, toast: false }).then(function (h) { MR.UI.toast((h.wa || 0) + ' WA & ' + (h.email || 0) + ' email terkirim. ' + (h.info || ''), 'ok'); }).catch(function () { }); },
+        proses: function (t) { ADM.simpan(t, 'notif.processNow', {}, { buang: /^notif\.|^wa\./, toast: false }).then(function (h) { MR.UI.toast((h.wa || 0) + ' WA & ' + (h.email || 0) + ' email terkirim. ' + (h.info || ''), h.ditunda ? 'info' : 'ok'); }).catch(function () { }); },
         ulang: function (t) { ADM.simpan(t, 'notif.retry', {}, { buang: /^notif\./ }).catch(function () { }); }
       });
       ctx.on('change', 'select[data-f]', function (t) { st[t.dataset.f] = t.value; MR.Router.muatUlang(); });
     });
+  }
+  /* Pengiriman Aman — jeda acak, istirahat antar-gelombang, batas harian, jam kirim */
+  function bagianAman(a) {
+    if (!a) return '';
+    var ds = { aman: 'Paling aman untuk nomor biasa / baru', seimbang: 'Untuk nomor lama yang sudah "hangat"', cepat: 'Hanya untuk nomor bisnis lama & daftar kecil' };
+    var jam = String(a.jamKirim || '07:00-21:00').split('-'), cls = a.status.alasan ? (a.status.alasan === 'batas' || a.status.alasan === 'luar_jam' ? 'tunggu' : 'jeda') : 'siap';
+    return '<section class="kartu pad masuk-3 aman-k" style="margin-top:16px"><div class="aman-kepala"><div><h2 style="font-size:17px">' + ik('perisai') + ' Pengiriman Aman (anti-blokir)</h2>' +
+      '<p class="redup" style="font-size:12.5px;margin-top:2px">Berlaku untuk <b>semua</b> pesan WA (notifikasi otomatis & blast): jeda acak antarpesan, istirahat acak tiap beberapa pesan, batas harian, jam kirim, dan indikator "sedang mengetik" — supaya pola kirim menyerupai manusia.</p></div>' +
+      '<div class="aman-status ' + cls + '"><b>' + ik(cls === 'siap' ? 'cek-bulat' : 'pasir') + e(a.status.teks) + '</b><small>Hari ini ' + a.status.n + ' / ' + a.status.batas + ' pesan' + (a.status.lanjut && a.status.alasan ? ' · lanjut ±' + e(a.status.lanjut) + ' WIB' : '') + '</small></div></div>' +
+      '<div class="aman-profil-grid">' + a.profilList.concat([{ kode: 'kustom', label: 'Kustom' }]).map(function (p) {
+        return '<label class="aman-profil' + (a.profil === p.kode ? ' aktif' : '') + '"><input type="radio" name="waProfil" value="' + p.kode + '"' + (a.profil === p.kode ? ' checked' : '') + '><b>' + e(p.label) + '</b>' +
+          (p.jeda ? '<small>Jeda ' + p.jeda.join('–') + ' dtk · istirahat ' + p.ist.join('–') + ' mnt tiap ' + p.gel.join('–') + ' pesan · maks ' + p.harian + '/hari</small><em>' + e(ds[p.kode] || '') + '</em>' : '<small>Atur sendiri jeda, gelombang & istirahat</small>') + '</label>';
+      }).join('') + '</div>' +
+      '<div class="form" id="aman-kustom" style="margin-top:12px"' + (a.profil === 'kustom' ? '' : ' hidden') + '>' + ADM.fld('Jeda antarpesan (detik)', ADM.inp('waJeda', a.profil === 'kustom' ? a.jeda : '25-70', 'placeholder="25-70"'), 'jeda', 'l2', 'Acak di rentang ini, minimal 3') +
+        ADM.fld('Pesan per gelombang', ADM.inp('waGel', a.profil === 'kustom' ? a.gelombang : '10-18', 'placeholder="10-18"'), 'gelombang', 'l2') + ADM.fld('Istirahat (menit)', ADM.inp('waIst', a.profil === 'kustom' ? a.istirahat : '6-15', 'placeholder="6-15"'), 'istirahat', 'l2') + '</div>' +
+      '<div class="form" style="margin-top:12px">' + ADM.fld('Batas pesan per hari', ADM.inp('waBatas', a.batasHarian, 'type="number" min="1" placeholder="Ikut profil (' + a.batasEfektif + ')"'), 'batasHarian', 'l2') +
+        ADM.fld('Jam kirim mulai', ADM.inp('waJamMulai', jam[0], 'type="time"'), 'jamKirim', 'l2') + ADM.fld('Jam kirim selesai', ADM.inp('waJamSelesai', jam[1], 'type="time"'), 'jamKirim2', 'l2', 'Di luar jam ini pesan menunggu') +
+        '<label class="baris-pengaturan l3" style="padding:6px 0"><span><b>Indikator "sedang mengetik"</b><small>Penerima melihat status mengetik sebelum pesan masuk.</small></span>' + ADM.saklar('waMengetik', a.mengetik) + '</label>' +
+        '<label class="baris-pengaturan l3" style="padding:6px 0"><span><b>Pemanasan nomor baru</b><small>Batas harian naik bertahap: 20 → 35 → 50 … ' + (a.pemanasan && a.hariPemanasan != null ? '(hari ke-' + (a.hariPemanasan + 1) + ')' : '') + '</small></span>' + ADM.saklar('waPemanasan', a.pemanasan) + '</label></div>' +
+      '<details class="aman-tips"><summary>' + ik('info', 'kecil') + ' Tips supaya nomor tidak diblokir</summary><ul>' +
+        '<li>Kirim hanya ke member yang <b>sudah setuju</b> menerima pesan; sediakan cara berhenti (CRM → Opt-out).</li>' +
+        '<li>Gunakan <b>variasi kalimat</b> <code>{Halo|Assalamu\'alaikum}</code> dan sapaan <code>{nama}</code> agar pesan tidak identik.</li>' +
+        '<li>Jalankan <b>Deteksi Nomor WA</b> sebelum blast — kirim ke nomor yang tidak terdaftar menaikkan risiko (otomatis dilewati).</li>' +
+        '<li>Minta member <b>menyimpan nomor admin</b> & membalas pesan pertama; percakapan dua arah membuat nomor lebih "dipercaya".</li>' +
+        '<li>Hindari banyak link sekaligus & pesan promosi berulang. Nomor baru: nyalakan <b>Pemanasan</b> 1–2 minggu.</li>' +
+        '<li>Tidak ada cara yang menjamin 100% bebas blokir pada WhatsApp tidak resmi. Untuk volume besar, pertimbangkan WhatsApp Business API resmi.</li></ul></details></section>';
   }
   function tabKonfig(ctx, atas) {
     return API.Q('notif.config', {}, { segar: 30000 }).then(function (c) {
@@ -288,7 +322,6 @@
         '<label class="saklar-besar' + (c.waAktif ? ' on' : '') + '" style="margin-top:12px;cursor:pointer">' + ADM.saklar('waAktif', c.waAktif) + '<span><b>Notifikasi WhatsApp ' + (c.waAktif ? 'AKTIF' : 'NONAKTIF') + '</b><small style="display:block;color:var(--redup);font-size:12px">Saklar utama semua pesan WA otomatis &amp; blast.</small></span></label>' +
         '<div class="form" style="margin-top:14px">' + ADM.fld('Token Fonnte', '<input class="inp" type="password" name="token" autocomplete="off" placeholder="' + e(c.tokenAda ? c.token + ' (tersimpan aman)' : 'Tempel token dari fonnte.com → Device') + '">', 'token', '', 'Disimpan di Script Properties, tidak pernah dikirim ke browser. Kosongkan = tidak diubah.') +
         '<div class="fld"><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn kecil" data-a="perangkat">' + ik('hp') + 'Cek Perangkat</button><input class="inp" id="no-tes" placeholder="08… nomor tes" style="flex:1;min-width:140px;height:38px"><button type="button" class="btn kecil" data-a="tesWA">' + ik('kirim') + 'Kirim Tes WA</button>' + (c.tokenAda ? '<button type="button" class="btn hantu kecil" data-a="hapusToken" style="color:var(--bahaya)">Hapus token</button>' : '') + '</div><div id="info-perangkat"></div></div>' +
-        '<div class="fld l3"><label>Batch default</label>' + ADM.sel('batchDefault', [[10, '10'], [20, '20'], [50, '50']], c.batchDefault) + '</div>' + ADM.fld('Jeda (detik)', ADM.inp('jeda', c.jeda), 'jeda', 'l3') +
         ADM.fld('Nomor WA admin (penerima klaim baru)', ADM.inp('adminWA', c.adminWA), 'adminWA', 'l4') + '<div class="fld l2"><label>Deteksi WA otomatis</label><div style="height:46px;display:flex;align-items:center">' + ADM.saklar('deteksiOtomatis', c.deteksiOtomatis) + '</div></div>' +
         '<div class="fld"><label class="baris-pengaturan" style="padding:0"><span><b>Pengingat harian + Magic Link</b><small>Setiap hari pada jam berikut, member yang belum lapor menerima materi hari ini + link masuk portal.</small></span>' + ADM.saklar('pengingatAktif', c.pengingatAktif) + '</label></div>' +
         ADM.fld('Jam pengingat', ADM.inp('pengingatJam', c.pengingatJam, 'type="time"'), 'pengingatJam', 'l3') + '</div></section>' +
@@ -297,6 +330,7 @@
         '<div class="form" style="margin-top:14px">' + ADM.fld('Nama pengirim', ADM.inp('namaPengirim', c.namaPengirim), 'namaPengirim') +
         '<div class="fld"><div style="display:flex;gap:8px"><input class="inp" id="email-tes" placeholder="email@contoh.com" style="height:38px"><button type="button" class="btn kecil" data-a="tesEmail">' + ik('kirim') + 'Kirim Tes Email</button></div></div>' +
         '<div class="fld"><div class="peringatan-dup" style="background:var(--isian);color:var(--tinta-2)">' + ik('info') + '<span>URL portal untuk {link}: <b>' + e(c.appUrl || 'belum diatur (Tampilan & Klasemen)') + '</b><br>Pekerja latar (trigger 1 menit): <b style="color:' + (c.trigger ? 'var(--ok)' : 'var(--bahaya)') + '">' + (c.trigger ? 'aktif' : 'belum aktif — simpan konfigurasi ini') + '</b></span></div></div></div></section></div>' +
+        bagianAman(c.aman) +
         '<section class="kartu masuk-3" style="margin-top:16px"><div style="padding:16px 20px 6px"><h2 style="font-size:17px">' + ik('slider') + ' Matriks Notifikasi Otomatis</h2><p class="redup" style="font-size:12.5px">Pilih event mana yang dikirim lewat WA / Email, dan ubah isi templatnya. Variabel: {nama} {link} {institusi} {app} + variabel event.</p></div>' +
         ADM.tabel(['Event', 'WhatsApp', 'Email', ''], c.matriks.map(function (m, i) {
           return '<tr>' + ADM.td('Event', '<b>' + e(m.label) + '</b><br><small class="mono redup">' + e(m.kode) + '</small><div class="mtx-edit" id="mtx-' + i + '" hidden style="margin-top:10px"><input class="inp" data-mx="' + i + '" data-k="subjek" value="' + e(m.subjek) + '" placeholder="Subjek email"><textarea class="inp" data-mx="' + i + '" data-k="pesan" rows="5" style="margin-top:8px">' + e(m.pesan) + '</textarea>' +
@@ -305,6 +339,7 @@
             ADM.td('', '<button type="button" class="btn kecil" data-a="ubahMx" data-i="' + i + '">' + ik('edit') + 'Ubah</button>') + '</tr>';
         })) + '</section><div style="display:flex;justify-content:flex-end;margin-top:16px"><button type="button" class="btn emas tinggi" data-a="simpan">' + ik('cek-bulat') + 'Simpan Konfigurasi</button></div></form>';
       var f = qs('#form-wa', ctx.el);
+      ctx.on('change', '[name=waProfil]', function (t) { qsa('.aman-profil', ctx.el).forEach(function (l) { l.classList.toggle('aktif', l.contains(t)); }); qs('#aman-kustom', ctx.el).hidden = t.value !== 'kustom'; });
       ctx.aksi({
         tab: function (t) { ctx.st.tab = t.dataset.t; MR.Router.muatUlang(); },
         ubahMx: function (t) { var b = qs('#mtx-' + t.dataset.i, ctx.el); b.hidden = !b.hidden; },
@@ -316,7 +351,9 @@
         simpan: function (t) {
           var x = ADM.ambil(f), mtx = {};
           c.matriks.forEach(function (m, i) { mtx[m.kode] = {}; qsa('[data-mx="' + i + '"]', f).forEach(function (el) { mtx[m.kode][el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value; }); });
-          var p = { waAktif: x.waAktif, emailAktif: x.emailAktif, batchDefault: Number(x.batchDefault), jeda: x.jeda, deteksiOtomatis: x.deteksiOtomatis, namaPengirim: x.namaPengirim, adminWA: x.adminWA, pengingatAktif: x.pengingatAktif, pengingatJam: x.pengingatJam, matriks: mtx };
+          var p = { waAktif: x.waAktif, emailAktif: x.emailAktif, deteksiOtomatis: x.deteksiOtomatis, namaPengirim: x.namaPengirim, adminWA: x.adminWA, pengingatAktif: x.pengingatAktif, pengingatJam: x.pengingatJam, matriks: mtx,
+            profil: x.waProfil, batasHarian: x.waBatas, jamKirim: x.waJamMulai + '-' + x.waJamSelesai, mengetik: x.waMengetik, pemanasan: x.waPemanasan };
+          if (x.waProfil === 'kustom') { p.jeda = x.waJeda; p.gelombang = x.waGel; p.istirahat = x.waIst; }
           if (x.token) p.token = x.token;
           ADM.simpan(t, 'notif.configSimpan', p, { form: f, buang: /^notif\.|^adm\.pengaturan/ }).catch(function () { });
         }
@@ -324,95 +361,168 @@
     });
   }
 
-  /* =================== TAMPILAN & KLASEMEN (+ branding) =================== */
-  /* gambar latar portal: daftar halaman yang bisa diberi gambar khusus */
+  /* =================== TAMPILAN & KLASEMEN (+ branding, halaman Masuk, scene video) =================== */
   var HALAMAN_LATAR = [['MASUK', 'Masuk', 'user'], ['TUGAS', 'Tugas', 'video'], ['PERINGKAT', 'Peringkat', 'piala'], ['REWARD', 'Reward', 'hadiah'], ['RIWAYAT', 'Buku Kas', 'buku'], ['PROFIL', 'Profil', 'user-plus']];
-  function barisGambar(nama, label, nilai, bantuan) {
-    return ADM.fld(label, '<div class="bg-isian"><span class="bg-thumb" data-thumb="' + nama + '" aria-hidden="true"></span>' +
-      ADM.inp(nama, nilai, 'placeholder="Tempel link Google Drive / https://…" autocomplete="off" spellcheck="false"') +
-      '<label class="btn kecil bg-unggah" title="Unggah dari komputer/HP">' + ik('upload') + '<span>Unggah</span><input type="file" accept="image/jpeg,image/png,image/webp" data-unggah="' + nama + '" hidden></label>' +
-      '<button type="button" class="btn ikon kecil hantu" data-a="kosongkanBg" data-n="' + nama + '" title="Kosongkan" aria-label="Kosongkan ' + e(label) + '">' + ik('x') + '</button></div>', nama, '', bantuan);
+  /* jenis link galeri (cermin parseEmbed_ di server) */
+  function infoEmbed(u) {
+    u = String(u || '').trim(); var m;
+    if ((m = u.match(/(?:youtube\.com\/(?:shorts\/|watch\?(?:[^#]*&)?v=|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/))) return { jenis: 'youtube', label: 'YouTube', auto: 'https://i.ytimg.com/vi/' + m[1] + '/hq720.jpg', cad: 'https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg' };
+    if (/instagram\.com\/(?:[A-Za-z0-9_.]+\/)?(?:p|reel|reels|tv)\/[A-Za-z0-9_-]{5,}/.test(u)) return { jenis: 'instagram', label: 'Instagram', auto: '' };
+    if (/tiktok\.com\/@[^\/?#]+\/video\/\d{8,}/.test(u)) return { jenis: 'tiktok', label: 'TikTok', auto: '' };
+    if (R.idDrive(u)) return { jenis: 'drive', label: 'Video Drive', auto: R.urlGambar('https://drive.google.com/thumbnail?id=' + R.idDrive(u) + '&sz=w600') };
+    if (/^(https:\/\/\S+|assets\/\S+)\.(mp4|webm|mov)(\?\S*)?$/i.test(u)) return { jenis: 'video', label: 'Video', auto: '' };
+    return null;
   }
+  function namaSamar(n) { var p = String(n).split(' '); return p[0] + (p[1] ? ' ' + p[1][0] + '.' : ''); }
   MR.Router.daftar('tampilan', {
     judul: 'Tampilan & Klasemen', kerangka: 'tabel',
     render: function (ctx) {
       return API.Q('adm.pengaturan.get', {}, { segar: 30000 }).then(function (d) {
         if (ctx.basi()) return;
-        var s = d.nilai, sup = ADM.me && ADM.me.super, st = ctx.st; st.halPrev = st.halPrev || 'TUGAS';
+        var s = d.nilai, sup = ADM.me && ADM.me.super, st = ctx.st; st.halPrev = st.halPrev || 'MASUK';
+        st.galeri = st.galeri || (d.galeri || []).map(function (g) { return { url: g.url, judul: g.judul, sampul: g.sampulAsli, aktif: g.aktif }; });
         var pola = String(s.BG_POLA_OVERLAY || ''), modePola = /^tanpa$/i.test(pola) ? 'tanpa' : pola ? 'kustom' : 'bawaan';
-        var gelap = s.BG_GELAP === undefined || s.BG_GELAP === '' ? 55 : Number(s.BG_GELAP);
-        ctx.el.innerHTML = ADM.kepala('Pengaturan', 'Tampilan &amp; Klasemen', 'Atur leaderboard publik (privasi nama, jumlah, tier), identitas merek portal (nama, logo, warna hitam-emas), dan gambar latar setiap halaman portal member.',
-          sup ? '<a class="btn" href="index.html#/peringkat" target="_blank" rel="noopener">' + ik('luar') + 'Lihat Leaderboard</a><button type="button" class="btn emas tinggi" data-a="simpan">' + ik('cek-bulat') + 'Simpan Tampilan</button>' : '') +
-          '<form id="form-tampil" onsubmit="return false"><div class="grid g2" style="align-items:start"><section class="kartu pad masuk"><h2 style="font-size:17px">' + ik('piala') + ' Leaderboard Publik</h2>' +
-          '<label class="baris-pengaturan"><span><b>Samarkan nama</b><small>"Ahmad Hidayat" tampil "Ahmad H.". Nomor WA &amp; email tidak pernah tampil publik.</small></span>' + ADM.saklar('LB_SAMARKAN_NAMA', /^YA$/i.test(s.LB_SAMARKAN_NAMA)) + '</label>' +
-          '<label class="baris-pengaturan"><span><b>Tampilkan kota</b><small>Domisili di bawah nama.</small></span>' + ADM.saklar('LB_TAMPIL_KOTA', /^YA$/i.test(s.LB_TAMPIL_KOTA)) + '</label>' +
+        var gelap = s.BG_GELAP === undefined || s.BG_GELAP === '' ? 55 : Number(s.BG_GELAP), ya = function (k) { return /^YA$/i.test(s[k] || ''); };
+        ctx.el.innerHTML = ADM.kepala('Pengaturan', 'Tampilan &amp; Klasemen', 'Identitas merek (logo, nama, warna), halaman Masuk, scene video, gambar latar, dan leaderboard publik. Semua perubahan langsung terlihat di pratinjau.',
+          sup ? '<a class="btn" href="index.html" target="_blank" rel="noopener">' + ik('luar') + 'Buka Portal</a><button type="button" class="btn emas tinggi" data-a="simpan">' + ik('cek-bulat') + 'Simpan Tampilan</button>' : '<span class="chip">Hanya Superadmin yang dapat mengubah</span>') +
+          '<div class="tampil-tata"><form id="form-tampil" class="tampil-form tumpuk" style="gap:16px" onsubmit="return false">' +
+          /* ---- 1. branding ---- */
+          '<section class="kartu pad masuk"><h2 class="h-sek">' + ik('palet') + ' Identitas Merek</h2><div class="form" style="margin-top:12px">' +
+          ADM.fld('Nama aplikasi', ADM.inp('APP_NAMA', s.APP_NAMA, 'maxlength="40"'), 'APP_NAMA', 'l3') + ADM.fld('Subjudul', ADM.inp('APP_SUB', s.APP_SUB, 'maxlength="40"'), 'APP_SUB', 'l3') +
+          ADM.fld('Nama organisasi', ADM.inp('APP_ORG', s.APP_ORG), 'APP_ORG', 'l3', 'Tampil di sidebar admin & pesan WA') + ADM.fld('WA admin (penerima klaim)', ADM.inp('ADMIN_WA', s.ADMIN_WA, 'inputmode="tel"'), 'ADMIN_WA', 'l3') +
+          ADM.isianGambar('APP_LOGO', 'Logo aplikasi', /^assets\/logo\.svg$/.test(s.APP_LOGO || '') ? '' : s.APP_LOGO, { jenis: 'logo', untuk: 'logo', kelas: 'l3', bantuan: 'Kosong = logo bawaan.' }) +
+          ADM.isianGambar('APP_FAVICON', 'Ikon tab browser', /^assets\/favicon\.svg$/.test(s.APP_FAVICON || '') ? '' : s.APP_FAVICON, { jenis: 'favicon', untuk: 'favicon', kelas: 'l3', bantuan: 'Kosong = otomatis memakai logo.' }) +
+          ADM.fld('Warna utama (gelap)', '<input type="color" class="inp" name="WARNA_UTAMA" value="' + e(s.WARNA_UTAMA || '#0E0E10') + '" style="padding:4px">', 'WARNA_UTAMA', 'l3') + ADM.fld('Warna aksen (emas)', '<input type="color" class="inp" name="WARNA_EMAS" value="' + e(s.WARNA_EMAS || '#D4AF37') + '" style="padding:4px">', 'WARNA_EMAS', 'l3') +
+          ADM.fld('URL Portal Member (untuk Magic Link)', ADM.inp('APP_URL', s.APP_URL, 'placeholder="https://portal-anda.vercel.app/"'), 'APP_URL', '', 'Terisi otomatis saat admin login pertama. Ubah bila memakai domain lain.') + '</div>' +
+          '<div class="ikon-hp"><div><b>' + ik('hp') + ' Ikon aplikasi di layar HP</b><small>Ikon saat member memasang portal ke layar utama berasal dari file di repo (assets/ikon/). Buat file barunya dari logo di sini.</small></div><button type="button" class="btn kecil" data-a="buatIkon"' + (sup ? '' : ' disabled') + '>' + ik('gambar') + 'Buat ikon dari logo</button><div id="hasil-ikon"></div></div></section>' +
+          /* ---- 2. halaman masuk + scene video ---- */
+          '<section class="kartu pad masuk-2"><h2 class="h-sek">' + ik('user') + ' Halaman Masuk</h2><div class="form" style="margin-top:12px">' +
+          ADM.fld('Judul', ADM.inp('MASUK_JUDUL', s.MASUK_JUDUL || 'Selamat Datang, Member SHAHIB!', 'maxlength="80"'), 'MASUK_JUDUL') +
+          ADM.fld('Teks di bawah judul', ADM.area('MASUK_SUB', s.MASUK_SUB || '', 'rows="2" maxlength="300"'), 'MASUK_SUB') + '</div>' +
+          '<div class="sekat-sub"><div><b>' + ik('video') + ' Scene video di bawah panel login</b><small>Kartu YouTube Shorts / Instagram / TikTok / video Drive yang bergulir otomatis. Diketuk → diputar di jendela pop-up.</small></div>' + ADM.saklar('EMBED_AKTIF', ya('EMBED_AKTIF')) + '</div>' +
+          '<div class="form" id="form-embed"' + (ya('EMBED_AKTIF') ? '' : ' data-mati') + '>' +
+          ADM.fld('Judul scene', ADM.inp('EMBED_JUDUL', s.EMBED_JUDUL || 'Syiar Terbaru IbadTour', 'maxlength="80"'), 'EMBED_JUDUL', 'l3') + ADM.fld('Subjudul', ADM.inp('EMBED_SUB', s.EMBED_SUB || ''), 'EMBED_SUB', 'l3') +
+          ADM.fld('Jumlah ditampilkan', ADM.inp('EMBED_JUMLAH', s.EMBED_JUMLAH || 8, 'type="number" min="1" max="30"'), 'EMBED_JUMLAH', 'l2', 'Diambil dari urutan teratas yang aktif') +
+          ADM.fld('Kecepatan gulir', ADM.sel('EMBED_KECEPATAN', [['lambat', 'Lambat'], ['sedang', 'Sedang'], ['cepat', 'Cepat']], s.EMBED_KECEPATAN || 'sedang'), 'EMBED_KECEPATAN', 'l2') +
+          '<div class="fld"><label>Daftar video <small class="redup" id="jml-galeri"></small></label><div class="galeri-ed" id="galeri-ed"></div>' +
+          '<button type="button" class="btn kecil" data-a="tambahGaleri" style="margin-top:10px">' + ik('plus') + 'Tambah Video</button>' +
+          '<small class="redup" style="display:block;margin-top:6px">Tempel link: <b>youtube.com/shorts/…</b>, <b>instagram.com/reel/…</b> atau <b>/p/…</b>, <b>tiktok.com/@akun/video/…</b>, atau link video Google Drive. Instagram & TikTok perlu <b>sampul</b> diunggah.</small></div></div></section>' +
+          /* ---- 3. gambar latar ---- */
+          '<section class="kartu pad masuk-3"><h2 class="h-sek">' + ik('gambar') + ' Gambar Latar Portal</h2><p class="redup" style="font-size:12.5px;margin-top:2px">Mengisi pita gelap di bagian atas halaman portal, diberi lapisan gelap agar teks terbaca. Kosongkan untuk gradien bawaan.</p><div class="form" style="margin-top:12px">' +
+          ADM.isianGambar('BG_HERO_GLOBAL', 'Gambar utama (semua halaman)', s.BG_HERO_GLOBAL, { jenis: 'latar', untuk: 'hero_global' }) +
+          ADM.fld('Ornamen pola', ADM.sel('BG_POLA_MODE', [['bawaan', 'Pola emas bawaan'], ['kustom', 'Pola/gambar kustom'], ['tanpa', 'Tanpa pola']], modePola), 'BG_POLA_MODE', 'l2') +
+          '<div class="l4" id="fld-pola"' + (modePola === 'kustom' ? '' : ' hidden') + '>' + ADM.isianGambar('BG_POLA_URL', 'Gambar pola (PNG transparan)', modePola === 'kustom' ? pola : '', { jenis: 'pola', untuk: 'pola' }) + '</div>' +
+          ADM.fld('Lapisan gelap: <b id="nilai-gelap">' + gelap + '%</b>', '<input type="range" name="BG_GELAP" min="0" max="90" step="5" value="' + gelap + '" class="rentang">', 'BG_GELAP', '', '50–65% biasanya paling nyaman dibaca.') +
+          '<details class="fld latar-per"' + (HALAMAN_LATAR.some(function (h) { return s['BG_' + h[0]]; }) ? ' open' : '') + '><summary>' + ik('layar') + ' Gambar khusus per halaman <small class="redup">(opsional)</small></summary><div class="form" style="margin-top:12px">' +
+            HALAMAN_LATAR.map(function (h) { return ADM.isianGambar('BG_' + h[0], 'Halaman ' + h[1], s['BG_' + h[0]], { jenis: 'latar', untuk: h[0].toLowerCase(), kelas: 'l3' }); }).join('') + '</div></details></div></section>' +
+          /* ---- 4. leaderboard ---- */
+          '<section class="kartu pad masuk-4"><h2 class="h-sek">' + ik('piala') + ' Leaderboard Publik</h2>' +
+          '<label class="baris-pengaturan"><span><b>Samarkan nama</b><small>"Ahmad Hidayat" tampil "Ahmad H.". Nomor WA &amp; email tidak pernah tampil publik.</small></span>' + ADM.saklar('LB_SAMARKAN_NAMA', ya('LB_SAMARKAN_NAMA')) + '</label>' +
+          '<label class="baris-pengaturan"><span><b>Tampilkan kota</b><small>Domisili di bawah nama.</small></span>' + ADM.saklar('LB_TAMPIL_KOTA', ya('LB_TAMPIL_KOTA')) + '</label>' +
           '<div class="form" style="margin-top:8px">' + ADM.fld('Jumlah baris', ADM.inp('LB_JUMLAH', s.LB_JUMLAH, 'type="number" min="3"'), 'LB_JUMLAH', 'l2') + ADM.fld('Periode default', ADM.sel('LB_PERIODE_DEFAULT', [['semua', 'Semua waktu'], ['bulan', 'Bulan ini'], ['minggu', 'Minggu ini']], s.LB_PERIODE_DEFAULT), 'LB_PERIODE_DEFAULT', 'l4') +
           ADM.fld('Tier Gold mulai (poin)', ADM.inp('TIER_GOLD', s.TIER_GOLD, 'type="number"'), 'TIER_GOLD', 'l3') + ADM.fld('Tier Platinum mulai (poin)', ADM.inp('TIER_PLATINUM', s.TIER_PLATINUM, 'type="number"'), 'TIER_PLATINUM', 'l3') +
-          ADM.fld('Catatan di atas daftar', ADM.area('LB_INFO', s.LB_INFO, 'rows="2"'), 'LB_INFO') + ADM.fld('Kutipan penutup', ADM.area('KUTIPAN', s.KUTIPAN, 'rows="2"'), 'KUTIPAN') + '</div></section>' +
-          '<section class="kartu pad masuk-2"><h2 style="font-size:17px">' + ik('palet') + ' Branding Portal</h2><div class="form" style="margin-top:12px">' +
-          ADM.fld('Nama aplikasi', ADM.inp('APP_NAMA', s.APP_NAMA), 'APP_NAMA', 'l3') + ADM.fld('Subjudul', ADM.inp('APP_SUB', s.APP_SUB), 'APP_SUB', 'l3') + ADM.fld('Nama organisasi', ADM.inp('APP_ORG', s.APP_ORG), 'APP_ORG', 'l3') +
-          ADM.fld('WA admin (klaim)', ADM.inp('ADMIN_WA', s.ADMIN_WA), 'ADMIN_WA', 'l3') + ADM.fld('URL logo', ADM.inp('APP_LOGO', s.APP_LOGO), 'APP_LOGO', 'l3') + ADM.fld('URL favicon', ADM.inp('APP_FAVICON', s.APP_FAVICON), 'APP_FAVICON', 'l3') +
-          ADM.fld('Warna utama (hitam)', '<input type="color" class="inp" name="WARNA_UTAMA" value="' + e(s.WARNA_UTAMA || '#0E0E10') + '" style="padding:4px">', 'WARNA_UTAMA', 'l3') + ADM.fld('Warna emas', '<input type="color" class="inp" name="WARNA_EMAS" value="' + e(s.WARNA_EMAS || '#D4AF37') + '" style="padding:4px">', 'WARNA_EMAS', 'l3') +
-          ADM.fld('URL Portal Member (untuk Magic Link)', ADM.inp('APP_URL', s.APP_URL, 'placeholder="https://username.github.io/reward-reels/"'), 'APP_URL', '', 'Terisi otomatis saat admin login pertama. Ubah bila memakai domain lain.') + '</div>' +
-          '<span class="label-kecil">Pratinjau header</span><div id="prev-brand" class="hero-hitam" style="margin-top:8px;padding:16px;border-radius:18px;display:flex;gap:12px;align-items:center"><img id="pb-logo" alt="" style="width:40px;height:40px;border-radius:12px"><div><b id="pb-nama" style="color:#fff;display:block"></b><small id="pb-sub" style="color:var(--emas-terang);letter-spacing:.14em;text-transform:uppercase;font-weight:700;font-size:10px"></small></div><span class="chip" id="pb-emas" style="margin-left:auto">Emas</span></div></section></div>' +
-          /* ---- gambar latar portal ---- */
-          '<section class="kartu pad masuk-3 latar-k" style="margin-top:16px"><div class="latar-kepala"><div><h2 style="font-size:17px">' + ik('gambar') + ' Gambar Latar Portal Member</h2>' +
-          '<p class="redup" style="font-size:12.5px;margin-top:2px">Mengisi pita gelap di bagian atas setiap halaman portal, diberi lapisan gelap agar teks tetap terbaca, lalu memudar halus ke latar. Kosongkan untuk memakai gradien hitam bawaan.</p></div></div>' +
-          '<div class="grid g-2-1 latar-grid"><div class="form">' +
-          barisGambar('BG_HERO_GLOBAL', 'Gambar utama (semua halaman)', s.BG_HERO_GLOBAL, 'Ukuran ideal 1920×800 px, landscape. Link Drive harus dibagikan "Siapa saja yang memiliki link".') +
-          ADM.fld('Ornamen pola', ADM.sel('BG_POLA_MODE', [['bawaan', 'Pola emas bawaan'], ['kustom', 'Pola/gambar kustom'], ['tanpa', 'Tanpa pola']], modePola), 'BG_POLA_MODE', 'l2') +
-          '<div class="fld l4" data-k="BG_POLA_OVERLAY" id="fld-pola"' + (modePola === 'kustom' ? '' : ' hidden') + '><label>Gambar pola (PNG transparan disarankan)</label><div class="bg-isian"><span class="bg-thumb pola" data-thumb="BG_POLA_URL" aria-hidden="true"></span>' +
-            ADM.inp('BG_POLA_URL', modePola === 'kustom' ? pola : '', 'placeholder="Link pola / ornamen" autocomplete="off" spellcheck="false"') +
-            '<label class="btn kecil bg-unggah">' + ik('upload') + '<span>Unggah</span><input type="file" accept="image/png,image/webp,image/jpeg" data-unggah="BG_POLA_URL" hidden></label></div><span class="galat"></span></div>' +
-          ADM.fld('Lapisan gelap di atas gambar: <b id="nilai-gelap">' + gelap + '%</b>', '<input type="range" name="BG_GELAP" min="0" max="90" step="5" value="' + gelap + '" class="rentang">', 'BG_GELAP', '', 'Makin tinggi makin gelap; 50–65% biasanya paling nyaman dibaca.') +
-          '<details class="fld latar-per"' + (HALAMAN_LATAR.some(function (h) { return s['BG_' + h[0]]; }) ? ' open' : '') + '><summary>' + ik('layar') + ' Gambar khusus per halaman <small class="redup">(opsional — kosong = ikut gambar utama)</small></summary><div class="form" style="margin-top:12px">' +
-            HALAMAN_LATAR.map(function (h) { return barisGambar('BG_' + h[0], 'Halaman ' + h[1], s['BG_' + h[0]]); }).join('') + '</div></details></div>' +
-          '<div class="latar-prev-k"><span class="label-kecil">Pratinjau halaman</span><div class="chips kecil" style="margin:8px 0 10px">' + HALAMAN_LATAR.map(function (h) {
-            return '<button type="button" data-a="halPrev" data-h="' + h[0] + '" class="' + (st.halPrev === h[0] ? 'aktif' : '') + '">' + h[1] + '</button>'; }).join('') + '</div>' +
-          '<div class="prev-latar" id="prev-latar"><div class="pl-bg"></div><div class="pl-pola"></div><div class="pl-tb"><img alt="" id="pl-logo"><span><b id="pl-nama"></b><small id="pl-sub"></small></span><i></i><i></i></div>' +
-          '<div class="pl-judul"><b>Halo, Travelpreneur 👋</b><small id="pl-ket">Gradien bawaan</small></div><div class="pl-kartu"><span></span><span></span><span></span></div></div>' +
-          '<p class="redup" style="font-size:11.5px;margin-top:8px">' + ik('info', 'kecil') + ' Gambar baru tersimpan di folder Drive <b>🖼️ Aset Tampilan</b>. Klik <b>Simpan Tampilan</b> agar berlaku di portal.</p></div></div></section></form>';
-        var f = qs('#form-tampil', ctx.el);
-        function prev() { var x = ADM.ambil(f); qs('#pb-logo', ctx.el).src = x.APP_LOGO || 'assets/logo.svg'; qs('#pb-nama', ctx.el).textContent = x.APP_NAMA; qs('#pb-sub', ctx.el).textContent = x.APP_SUB; var c = qs('#pb-emas', ctx.el); c.style.background = x.WARNA_EMAS; c.style.color = '#0E0E10'; qs('#prev-brand', ctx.el).style.background = 'linear-gradient(160deg,' + x.WARNA_UTAMA + ',#070708)'; prevLatar(x); }
-        function prevLatar(x) {
-          x = x || ADM.ambil(f);
-          var khusus = x['BG_' + st.halPrev], u = R.urlCss(khusus || x.BG_HERO_GLOBAL), g = Number(x.BG_GELAP) / 100;
-          var bg = qs('.pl-bg', ctx.el), pl = qs('.pl-pola', ctx.el);
-          bg.style.background = u ? 'linear-gradient(180deg, rgba(10,10,11,' + g + '), rgba(10,10,11,' + Math.min(.95, g + .25) + ')), ' + u + ' center 35% / cover no-repeat, #0E0E10' : '';
-          pl.style.backgroundImage = x.BG_POLA_MODE === 'tanpa' ? 'none' : x.BG_POLA_MODE === 'kustom' ? (R.urlCss(x.BG_POLA_URL) || 'none') : '';
-          pl.style.opacity = u ? .28 : .5;
-          qs('#pl-logo', ctx.el).src = x.APP_LOGO || 'assets/logo.svg'; qs('#pl-nama', ctx.el).textContent = x.APP_NAMA; qs('#pl-sub', ctx.el).textContent = x.APP_SUB;
-          qs('#pl-ket', ctx.el).textContent = khusus ? 'Gambar khusus halaman ini' : u ? 'Gambar utama' : 'Gradien hitam bawaan';
-          qs('#nilai-gelap', ctx.el).textContent = x.BG_GELAP + '%';
-          qsa('[data-thumb]', ctx.el).forEach(function (t) { var v = x[t.dataset.thumb], css = R.urlCss(v); t.style.backgroundImage = css || ''; t.classList.toggle('isi', !!css); t.classList.toggle('salah', !!v && !css); });
+          ADM.fld('Catatan di atas daftar', ADM.area('LB_INFO', s.LB_INFO, 'rows="2"'), 'LB_INFO') + ADM.fld('Kutipan penutup', ADM.area('KUTIPAN', s.KUTIPAN, 'rows="2"'), 'KUTIPAN') + '</div></section></form>' +
+          /* ---- pratinjau langsung ---- */
+          '<aside class="tampil-prev"><div class="tp-kepala"><span class="label-kecil">' + ik('mata', 'kecil') + ' Pratinjau langsung</span><span class="chip ok" id="tp-live">● Live</span></div>' +
+          '<div class="chips kecil" style="margin:8px 0 10px">' + HALAMAN_LATAR.map(function (h) { return '<button type="button" data-a="halPrev" data-h="' + h[0] + '" class="' + (st.halPrev === h[0] ? 'aktif' : '') + '">' + h[1] + '</button>'; }).join('') + '</div>' +
+          '<div class="mini-portal" id="mini-portal"><div class="mp-hero"><div class="mp-bg"></div><div class="mp-pola"></div></div><div class="mp-tb"><img alt="" data-mp="logo"><span><b data-mp="nama"></b><small data-mp="sub"></small></span><i></i><i></i></div><div class="mp-isi" id="mp-isi"></div></div>' +
+          '<p class="redup" style="font-size:11.5px;margin-top:8px">' + ik('info', 'kecil') + ' Pratinjau mengikuti isian secara langsung. Klik <b>Simpan Tampilan</b> agar berlaku di portal.</p></aside></div>';
+        var f = qs('#form-tampil', ctx.el), mp = qs('#mini-portal', ctx.el), ed = qs('#galeri-ed', ctx.el);
+        /* ---- editor galeri ---- */
+        function gambarGaleri() {
+          ed.innerHTML = st.galeri.length ? st.galeri.map(function (g, i) {
+            var inf = infoEmbed(g.url);
+            return '<div class="galeri-baris' + (g.aktif === false ? ' mati' : '') + '"><span class="gb-no">' + (i + 1) + '</span><div class="gb-isi">' +
+              '<div class="gb-atas"><input class="inp" data-g="' + i + '" data-k="url" value="' + e(g.url) + '" placeholder="https://youtube.com/shorts/…" spellcheck="false"><span class="chip ' + (inf ? 'ok' : g.url ? 'ditolak' : '') + '">' + (inf ? inf.label : g.url ? 'Link tidak dikenali' : 'Belum diisi') + '</span></div>' +
+              '<input class="inp" data-g="' + i + '" data-k="judul" value="' + e(g.judul || '') + '" placeholder="Judul singkat (opsional)" maxlength="80">' +
+              ADM.isianGambar('g_sampul_' + i, 'Sampul ' + (inf && /youtube|drive/.test(inf.jenis) ? '(opsional — otomatis)' : '(disarankan)'), g.sampul || '', { jenis: 'galeri', untuk: 'galeri', kelas: 'kecil' }) + '</div>' +
+              '<div class="gb-aksi">' + ADM.saklar('g_aktif_' + i, g.aktif !== false, 'data-g="' + i + '" data-k="aktif" aria-label="Aktif"') +
+              '<button type="button" class="btn ikon kecil hantu" data-a="naikG" data-i="' + i + '" aria-label="Naikkan">' + ik('atas') + '</button><button type="button" class="btn ikon kecil hantu" data-a="hapusG" data-i="' + i + '" aria-label="Hapus">' + ik('hapus') + '</button></div></div>';
+          }).join('') : '<p class="redup" style="font-size:12.5px;padding:8px 0">Belum ada video. Klik <b>Tambah Video</b>.</p>';
+          qs('#jml-galeri', ctx.el).textContent = '(' + st.galeri.filter(function (g) { return g.aktif !== false && g.url; }).length + ' aktif)';
+          ADM.pasangGambar(ed, function (n, u) { var m2 = /^g_sampul_(\d+)$/.exec(n || ''); if (m2) { st.galeri[m2[1]].sampul = u; jadwal(); } });
         }
-        f.addEventListener('input', MR.U.debounce(prev, 150)); prev();
-        if (!sup) { qsa('input, select, textarea', f).forEach(function (i) { i.disabled = true; }); qsa('.bg-unggah, [data-a=kosongkanBg]', f).forEach(function (b) { b.hidden = true; }); }
-        ctx.on('change', '[name=BG_POLA_MODE]', function (t) { qs('#fld-pola', ctx.el).hidden = t.value !== 'kustom'; prevLatar(); });
-        ctx.on('change', '[data-unggah]', function (t) {
-          var file = t.files && t.files[0], nama = t.dataset.unggah, inp = qs('[name="' + nama + '"]', f), tombol = t.closest('.bg-unggah');
-          if (!file) return; t.value = '';
-          tombol.classList.add('memuat');
-          R.Gambar.kompres(file, { maks: 900 * 1024, sisi: nama === 'BG_POLA_URL' ? 800 : 2000 }).then(function (h) {
-            return API.panggil('adm.aset.unggah', { data: h.data, tipe: h.tipe, untuk: nama.replace(/^BG_/, '').toLowerCase() });
-          }).then(function (h) {
-            inp.value = h.url; prevLatar();
-            MR.UI.toast(h._pesan || 'Gambar terunggah.', h.publik === false ? 'warn' : 'ok');
-          }).catch(function (er) { MR.UI.galat(er); }).then(function () { tombol.classList.remove('memuat'); });
-        });
+        function ambilGaleri() { qsa('[data-g]', ed).forEach(function (i) { var g = st.galeri[i.dataset.g]; if (g) g[i.dataset.k] = i.type === 'checkbox' ? i.checked : i.value.trim(); }); qsa('[name^=g_sampul_]', ed).forEach(function (i) { var g = st.galeri[i.name.slice(9)]; if (g) g.sampul = i.value.trim(); }); }
+        /* ---- pratinjau langsung ---- */
+        var rafId = 0;
+        function jadwal() { if (!rafId) rafId = requestAnimationFrame(function () { rafId = 0; prev(); }); }
+        function prev() {
+          var x = ADM.ambil(f), h = st.halPrev;
+          mp.style.setProperty('--merek', x.WARNA_EMAS || '#D4AF37'); mp.style.setProperty('--emas', x.WARNA_EMAS || '#D4AF37'); mp.style.setProperty('--emas-terang', x.WARNA_EMAS || '#D4AF37'); mp.style.setProperty('--gelap', x.WARNA_UTAMA || '#0E0E10');
+          var logo = R.urlGambar(x.APP_LOGO, 512) || 'assets/logo.svg', lg = qs('[data-mp=logo]', mp); if (lg.getAttribute('src') !== logo) { delete lg.dataset.cad; lg.src = logo; }
+          qs('[data-mp=nama]', mp).textContent = x.APP_NAMA || 'Nama aplikasi'; qs('[data-mp=sub]', mp).textContent = x.APP_SUB || '';
+          var khusus = x['BG_' + h], u = R.urlCss(khusus || x.BG_HERO_GLOBAL), g = Number(x.BG_GELAP) / 100;
+          qs('.mp-bg', mp).style.background = u ? 'linear-gradient(180deg, rgba(10,10,11,' + g + '), rgba(10,10,11,' + Math.min(.95, g + .25) + ')), ' + u + ' center 35% / cover no-repeat, ' + (x.WARNA_UTAMA || '#0E0E10') : 'radial-gradient(120% 90% at 85% 0%, rgba(212,175,55,.28), transparent 55%), linear-gradient(160deg,' + (x.WARNA_UTAMA || '#0E0E10') + ', #070708)';
+          var pl = qs('.mp-pola', mp); pl.style.backgroundImage = x.BG_POLA_MODE === 'tanpa' ? 'none' : x.BG_POLA_MODE === 'kustom' ? (R.urlCss(x.BG_POLA_URL) || 'none') : ''; pl.style.opacity = u ? .28 : .5;
+          qs('#nilai-gelap', ctx.el).textContent = x.BG_GELAP + '%';
+          qs('#form-embed', ctx.el).toggleAttribute('data-mati', !x.EMBED_AKTIF);
+          var nm = function (n, k) { return '<b>' + e(x.LB_SAMARKAN_NAMA ? namaSamar(n) : n) + '</b>' + (x.LB_TAMPIL_KOTA ? '<small>' + k + '</small>' : ''); };
+          var isi = '';
+          if (h === 'MASUK') {
+            ambilGaleri();
+            var gal = st.galeri.filter(function (z) { return z.aktif !== false && infoEmbed(z.url); }).slice(0, Math.max(1, Number(x.EMBED_JUMLAH) || 8));
+            isi = '<div class="mp-masuk"><span class="mp-logo"><img alt="" src="' + e(logo) + '"></span><span class="mp-chip">' + ik('petir', 'kecil') + 'Akses Cepat Tanpa Password</span><h4>' + e(x.MASUK_JUDUL || '') + '</h4><p>' + e(x.MASUK_SUB || '') + '</p></div>' +
+              '<div class="mp-kartu mp-cari">' + ik('cari', 'kecil') + '<span>Ketik nama atau 4 digit WA…</span></div>' +
+              (x.EMBED_AKTIF ? '<div class="mp-scene"><b>' + e(x.EMBED_JUDUL || '') + '</b><small>' + e(x.EMBED_SUB || '') + '</small><div class="mp-strip ' + e(x.EMBED_KECEPATAN || 'sedang') + '"><div class="mp-jalur">' + (gal.length ? gal.concat(gal).map(function (z) {
+                var inf = infoEmbed(z.url), sp = R.urlGambar(z.sampul, 400) || inf.auto;
+                return '<span class="mp-vid j-' + inf.jenis + '">' + (sp ? '<img alt="" src="' + e(sp) + '"' + (inf.cad ? ' data-cadangan="' + e(inf.cad) + '"' : '') + '>' : '') + '<i>' + ik('play', 'kecil') + '</i><em>' + e(z.judul || inf.label) + '</em></span>';
+              }).join('') : '<span class="mp-vid kosong">Belum ada video</span>') + '</div></div></div>' : '');
+          } else if (h === 'TUGAS') {
+            isi = '<div class="mp-halo">Halo, Travelpreneur 👋</div><div class="mp-dua"><div class="mp-kartu"><small>Saldo Poin Aktif</small><b>125</b></div><div class="mp-kartu emas"><small>Total Poin Syiar</small><b>240</b></div></div><div class="mp-kartu mp-materi"><span></span><div><b>Materi Hari Ini</b><small>Reels #48 · +3 Poin</small></div></div>';
+          } else if (h === 'PERINGKAT') {
+            isi = '<div class="mp-halo">Leaderboard Syiar</div><div class="mp-kartu mp-info">' + ik('info', 'kecil') + '<span>' + e(x.LB_INFO || '') + '</span></div>' +
+              '<div class="mp-podium"><div class="p2"><span>2</span>' + nm('Siti Rahmawati', 'Bondowoso') + '</div><div class="p1"><span>1</span>' + nm('Ahmad Hidayat', 'Jember') + '</div><div class="p3"><span>3</span>' + nm('Fajar Nugraha', 'Lumajang') + '</div></div>' +
+              '<p class="mp-kutip">' + e(x.KUTIPAN || '') + '</p>';
+          } else if (h === 'REWARD') {
+            isi = '<div class="mp-halo">Katalog Hadiah</div><div class="mp-dua"><div class="mp-kartu mp-hadiah"><span></span><b>Voucher Umrah</b><small>300 Poin</small></div><div class="mp-kartu mp-hadiah"><span></span><b>Koper Kabin</b><small>100 Poin</small></div></div>';
+          } else if (h === 'RIWAYAT') {
+            isi = '<div class="mp-halo">Saldo Poin Aktif</div><div class="mp-kartu"><small>Buku Kas Poin</small><b>125 Poin</b></div><div class="mp-kartu"><small>Laporan Reels Disetujui</small><b>+3</b></div>';
+          } else {
+            isi = '<div class="mp-profil"><span>AH</span><b>Ahmad Hidayat</b><small>SHB-0001 · Gold</small></div><div class="mp-kartu"><small>Domisili</small><b>Jember</b></div>';
+          }
+          var wadah = qs('#mp-isi', mp); if (wadah._html !== isi) { wadah.innerHTML = isi; wadah._html = isi; }
+          mp.dataset.hal = h;
+        }
+        gambarGaleri();
+        ADM.pasangGambar(f, function () { jadwal(); });
+        f.addEventListener('input', jadwal); f.addEventListener('change', jadwal); prev();
+        if (!sup) { qsa('input, select, textarea, button[data-ig]', f).forEach(function (i) { i.disabled = true; }); }
+        ctx.on('change', '[name=BG_POLA_MODE]', function (t) { qs('#fld-pola', ctx.el).hidden = t.value !== 'kustom'; jadwal(); });
+        ctx.on('change', '[data-k=aktif][data-g]', function (t) { ambilGaleri(); t.closest('.galeri-baris').classList.toggle('mati', !t.checked); qs('#jml-galeri', ctx.el).textContent = '(' + st.galeri.filter(function (g) { return g.aktif !== false && g.url; }).length + ' aktif)'; jadwal(); });
+        ctx.on('input', '[data-k=url][data-g]', MR.U.debounce(function (t) {
+          ambilGaleri(); var inf = infoEmbed(t.value), c = t.parentNode.querySelector('.chip');
+          c.className = 'chip ' + (inf ? 'ok' : t.value ? 'ditolak' : ''); c.textContent = inf ? inf.label : t.value ? 'Link tidak dikenali' : 'Belum diisi'; jadwal();
+        }, 250));
         ctx.aksi({
-          halPrev: function (t) { st.halPrev = t.dataset.h; qsa('[data-a=halPrev]', ctx.el).forEach(function (b) { b.classList.toggle('aktif', b === t); }); prevLatar(); },
-          kosongkanBg: function (t) { var i = qs('[name="' + t.dataset.n + '"]', f); if (i) { i.value = ''; prevLatar(); i.focus(); } },
+          halPrev: function (t) { st.halPrev = t.dataset.h; qsa('[data-a=halPrev]', ctx.el).forEach(function (b) { b.classList.toggle('aktif', b === t); }); prev(); },
+          tambahGaleri: function () { ambilGaleri(); st.galeri.push({ url: '', judul: '', sampul: '', aktif: true }); gambarGaleri(); var u = qsa('[data-k=url]', ed); u[u.length - 1].focus(); st.halPrev = 'MASUK'; prev(); },
+          hapusG: function (t) { ambilGaleri(); st.galeri.splice(Number(t.dataset.i), 1); gambarGaleri(); jadwal(); },
+          naikG: function (t) { ambilGaleri(); var i = Number(t.dataset.i); if (i > 0) { var z = st.galeri[i]; st.galeri[i] = st.galeri[i - 1]; st.galeri[i - 1] = z; } gambarGaleri(); jadwal(); },
+          buatIkon: function (t) {
+            var x = ADM.ambil(f);
+            MR.UI.kerja(t, function () { return ADM.buatIkon(x.APP_LOGO || 'assets/logo.svg', x.WARNA_UTAMA || '#0E0E10'); }).then(function (daftar) {
+              qs('#hasil-ikon', ctx.el).innerHTML = '<div class="ikon-hasil">' + daftar.map(function (z) { return '<a class="ikon-file" href="' + z.dataUrl + '" download="' + z.nama + '"><img src="' + z.dataUrl + '" alt=""><span>' + z.nama + '</span><small>' + z.ukuran + '×' + z.ukuran + ' · ' + ik('unduh', 'kecil') + 'Unduh</small></a>'; }).join('') + '</div>' +
+                '<ol class="ikon-langkah"><li>Unduh ke-4 file di atas (nama file jangan diubah).</li><li>Timpa file dengan nama sama di folder <b>assets/ikon/</b> pada folder repo portal.</li><li>Jalankan <code>git add .</code> → <code>git commit -m "Ganti ikon"</code> → <code>git push</code>.</li><li>Member yang sudah memasang aplikasi: hapus lalu pasang ulang agar ikon berganti.</li></ol>';
+            }).catch(function (er) { MR.UI.galat(er && er.message ? er : { message: 'Logo tidak bisa diolah. Unggah logo lewat tombol Unggah gambar, lalu coba lagi.' }); });
+          },
           simpan: function (t) {
+            ambilGaleri();
             var x = ADM.ambil(f), n = {};
             x.BG_POLA_OVERLAY = x.BG_POLA_MODE === 'tanpa' ? 'TANPA' : x.BG_POLA_MODE === 'kustom' ? x.BG_POLA_URL : '';
-            if (x.BG_POLA_MODE === 'kustom' && !x.BG_POLA_URL) { MR.UI.tandaiGalat(f, { BG_POLA_OVERLAY: 'Isi link pola atau pilih "Pola emas bawaan".' }); return; }
+            if (x.BG_POLA_MODE === 'kustom' && !x.BG_POLA_URL) { MR.UI.tandaiGalat(f, { BG_POLA_URL: 'Unggah pola atau pilih "Pola emas bawaan".' }); return; }
             delete x.BG_POLA_MODE; delete x.BG_POLA_URL;
-            Object.keys(x).forEach(function (k) { n[k] = typeof x[k] === 'boolean' ? (x[k] ? 'YA' : 'TIDAK') : x[k]; });
-            ADM.simpan(t, 'adm.pengaturan.simpan', { nilai: n }, { form: f, buang: /^adm\.|^pub\.|^member\./ }).then(function () {
+            if (!x.APP_LOGO) x.APP_LOGO = 'assets/logo.svg';
+            Object.keys(x).forEach(function (k) { if (/^g_/.test(k)) return; n[k] = typeof x[k] === 'boolean' ? (x[k] ? 'YA' : 'TIDAK') : x[k]; });
+            var galeri = st.galeri.slice();
+            MR.UI.kerja(t, function () {
+              return API.T('adm.pengaturan.simpan', { nilai: n }, { buang: /^adm\.|^pub\.|^member\./ }).then(function () { return API.T('adm.galeri.simpan', { items: galeri }, { buang: /^adm\.|^pub\./ }); });
+            }, { form: f }).then(function () {
               var app = {}; try { app = JSON.parse(localStorage.getItem('rr_brand') || '{}') || {}; } catch (er) { }
-              R.branding(Object.assign(app, n));
-            }).catch(function () { });
+              R.branding(Object.assign(app, n)); st.galeri = null;
+              MR.UI.toast('Tampilan tersimpan & langsung berlaku di portal.', 'ok'); MR.Router.muatUlang();
+            }).catch(function (er) {
+              var fl = er && er.fields; if (fl) Object.keys(fl).forEach(function (k) { var m2 = /^[gs](\d+)$/.exec(k); if (m2) { var b = qsa('.galeri-baris', ed)[m2[1]]; if (b) { b.classList.add('salah'); b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } } });
+            });
           }
         });
       });
@@ -427,7 +537,7 @@
       return Promise.all([API.Q('adm.log.list', { cari: st.cari || '' }, { segar: 20000 }), API.Q('adm.sistem', {}, { segar: 60000 })]).then(function (res) {
         if (ctx.basi()) return;
         var lg = res[0], s = res[1], sup = ADM.me && ADM.me.super, hari = F.hariIniWIB(), awal = hari.slice(0, 8) + '01';
-        var eks = [['member', 'Data Member', 'users', false], ['laporan', 'Laporan Reels', 'kamera', true], ['penyesuaian', 'Penyesuaian Poin', 'koin', true], ['penukaran', 'Klaim / Penukaran', 'paket', true], ['leaderboard', 'Leaderboard', 'piala', false], ['audit', 'Audit Log', 'audit', true]];
+        var eks = [['member', 'Data Member', 'users', false], ['laporan', 'Laporan Reels', 'kamera', true], ['penyesuaian', 'Penyesuaian Poin', 'koin', true], ['penukaran', 'Klaim / Penukaran', 'paket', true], ['tugas', 'Laporan Tugas Tambahan', 'bintang', true], ['leaderboard', 'Leaderboard', 'piala', false], ['audit', 'Audit Log', 'audit', true]];
         ctx.el.innerHTML = ADM.kepala('Pengaturan', 'Ekspor Data &amp; Audit Log', 'Unduh data ke Excel (CSV) atau PDF siap cetak, telusuri jejak setiap aksi admin, dan pantau kesehatan sistem.') +
           '<section class="kartu pad masuk"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px"><h2 style="font-size:17px;flex:1">' + ik('unduh') + ' Ekspor Data</h2>' + ADM.fld('Dari', '<input class="inp" type="date" id="dari" value="' + awal + '">', '', '') + ADM.fld('Sampai', '<input class="inp" type="date" id="sampai" value="' + hari + '">', '', '') + '</div>' +
           '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">' + eks.map(function (x) {

@@ -1,51 +1,54 @@
 # Panduan Instalasi — Reward Content Reels SHAHIB IbadTour
 
-**Member Portal, Leaderboard & Admin Console** · versi 1.1.0
+**Member Portal, Leaderboard & Admin Console** · versi 1.2.0
 
 Panduan ini ditulis untuk orang yang **belum pernah** memakai Apps Script atau GitHub. Ikuti urutannya dari atas ke bawah, satu langkah demi satu langkah. Total waktu kira-kira 45–60 menit.
 
-> **Sudah memasang v1.0.0?** Lompat ke bagian **Update dari v1.0.0 ke v1.1.0** tepat di bawah ini. Data, akun, dan pengaturan Anda tetap aman.
+> **Sudah memasang versi sebelumnya (v1.0.0 atau v1.1.0)?** Lompat ke bagian **Update ke v1.2.0** tepat di bawah ini. Data, akun, dan pengaturan Anda tetap aman.
 
 ---
 
-## Update dari v1.0.0 ke v1.1.0 (±10 menit)
+## Update ke v1.2.0 (±15 menit)
 
 ### Apa yang baru
-- **Tampilan desktop dirapikan.** Halaman Masuk dua kolom, pita hitam atas memudar halus (tidak terpotong), dan tab ganda "Tugas / Leaderboard" disembunyikan di desktop karena menu atas sudah ada.
-- **Dialog Lapor Reels** di tablet & desktop tampil di tengah (lebar 600 px). Gaya bottom sheet hanya di HP. Halaman di belakang dialog tidak ikut bergulir lagi, jadi tidak ada scrollbar ganda.
-- **Tombol 🚀 Lapor di desktop** jadi bulat kecil di tepi kanan; labelnya muncul saat kursor di atasnya. Kartu diberi jalur aman supaya tidak tertutup. Notifikasi (toast) di desktop pindah ke kanan atas.
-- **Perbaikan:**
-  - topbar tetap tajam saat digulir;
-  - tombol × ganda di kolom pencarian dihapus;
-  - Leaderboard Bulan/Minggu kini memuat cepat, punya tampilan kosong yang rapi, dan hanya menampilkan member yang punya poin di periode itu;
-  - tombol "Tampilkan Semua" + "Ringkas";
-  - periode default mengikuti pengaturan;
-  - badge Tier terbaca jelas di latar gelap;
-  - odometer saldo dibaca "25 Poin" oleh pembaca layar.
-- **Saldo Poin Aktif vs Total Poin Syiar** dibedakan di semua halaman:
-  - **Saldo** = untuk tukar hadiah;
-  - **Total Poin Syiar** = untuk peringkat;
-  - Saldo = Total − yang sudah ditukar.
-- **Fitur baru: Gambar Latar Portal.** Diatur Superadmin di menu Tampilan & Klasemen (lihat E6).
+1. **Logo diperbaiki.** Logo yang diisi link Google Drive kini benar-benar dipakai di header portal, sidebar admin, tab browser, dan layar pembuka. Bila sebuah gambar Drive gagal dimuat, aplikasi otomatis mencoba jalur cadangan (termasuk lewat server); bila tetap gagal, tampil kotak abu-abu, bukan ikon rusak.
+2. **Poin selamat datang bisa diatur.** Bawaannya sekarang **mati** (dulu otomatis +5). Nyalakan di **Aturan Lapor & Waktu → Akses Member & Klaim → Beri poin selamat datang otomatis**. Di form **Tambah Member** ada centang + jumlah poin per member.
+3. **Kategori bebas diketik.** Kolom kategori (Penyesuaian Poin & Katalog Hadiah) bisa dipilih dari daftar **atau** diketik baru; kategori baru otomatis masuk daftar. Tombol ⚙️ di sebelah kolom untuk mengelola daftarnya.
+4. **Semua kolom gambar bisa unggah file** (bukan hanya link): logo, ikon tab, foto member, foto hadiah, thumbnail materi, sampul video, gambar latar. Ada jendela **atur posisi + zoom**, panduan ukuran per jenis gambar, dan hasilnya otomatis disimpan ke Drive (folder 🖼️ Aset Tampilan) lalu dibagikan "Siapa saja yang memiliki link".
+5. **Thumbnail materi otomatis.** Kosongkan thumbnail → dipakai cuplikan dari video Drive. Atau klik **Ambil dari video** untuk memilih frame sendiri, atau **Unggah gambar**.
+6. **Biodata member dinamis + No. Member manual.** **Kelola Member Syiar → Atur Isian Biodata**: tambah/hapus/urutkan isian (teks singkat, paragraf, angka, tanggal, pilihan, email, link, telepon), wajib atau tidak, dan apakah member boleh melihat/mengisinya sendiri di Profil. **No. Member** kini bisa ditulis manual (misalnya `IBD-2026-007`); ID internal `SHB-xxxx` tetap ada supaya Magic Link lama tetap berlaku.
+7. **Pengiriman Aman WhatsApp (anti-blokir).** Semua WA (notifikasi & blast) dikirim dengan jeda acak, istirahat acak tiap beberapa pesan, batas harian, jam kirim, indikator "sedang mengetik", pemanasan nomor baru, dan variasi kalimat `{Halo|Assalamu'alaikum}`. Pilih profil **Aman / Seimbang / Cepat / Kustom** di **Pusat WhatsApp → Konfigurasi**. Lihat D5.
+8. **Pratinjau langsung** di **Tampilan & Klasemen**: setiap ketikan, warna, logo, dan saklar langsung terlihat di HP mini di kanan, untuk 6 halaman portal.
+9. **Menu Materi di portal member**: kumpulan semua materi yang pernah diunggah, dengan pencarian, filter (bisa dilapor / menunggu / disetujui), dan detail (putar video, unduh, salin caption, lapor).
+10. **Tugas Tambahan** (menu baru di Admin): tugas opsional berpoin, misalnya *Follow Instagram IbadTour*. Member mengirim bukti screenshot / link / teks, admin memverifikasi (atau poin langsung masuk bila verifikasi otomatis). Bisa sekali, harian, mingguan, atau bulanan, dengan kuota & masa berlaku. Lihat E8.
+11. **Scene video di halaman Masuk**: deretan sampul YouTube Shorts / Instagram / TikTok / video Drive yang bergulir otomatis ke samping; diketuk → video diputar di pop-up. Atur di **Tampilan & Klasemen → Scene video di bawah panel login** (saklar on/off, jumlah, kecepatan). Lihat E7.
 
 ### Langkah update
-1. **Apps Script:** buka proyek Anda. Ganti seluruh isi **`Kode.gs`**, **`Layanan.gs`**, dan **`Setup.gs`** dengan berkas baru, lalu Simpan. `Notifikasi.gs`, `Import.gs`, dan `appsscript.json` tidak berubah, tetapi boleh ikut ditimpa.
-2. **Disarankan:** jalankan sekali fungsi **`setupAppEnvironment`**. Fungsi ini menambah baris pengaturan gambar latar dan folder **🖼️ Aset Tampilan** di Drive. Data, sandi, dan rahasia tidak ditimpa. Kalau dilewati, semuanya tetap dibuat otomatis saat pertama dipakai.
+1. **Apps Script — ganti 5 berkas:** buka proyek Anda, lalu ganti **seluruh isi** `Kode.gs`, `Layanan.gs`, `Notifikasi.gs`, `Import.gs`, dan `Setup.gs` dengan berkas baru. `appsscript.json` tidak berubah.
+2. **Apps Script — buat 1 berkas BARU `Fitur`:** klik **+** di sebelah "Berkas" → **Skrip** → beri nama `Fitur` → tempel isi **`Fitur.gs`** → **Ctrl + S**.
+   > ⚠️ Langkah ini wajib. Tanpa `Fitur.gs`, server akan galat ("… is not defined").
 3. **Wajib:** **Terapkan → Kelola deployment → ✏️ Edit → Versi: Versi baru → Terapkan.** URL `/exec` tetap sama.
-4. **Frontend:** salin semua berkas dari ZIP baru ke folder repo Anda dan timpa yang lama, **kecuali `js/config.js`** (biarkan milik Anda yang berisi URL `/exec`). Lalu di PowerShell pada folder itu:
+4. **Tidak perlu menjalankan apa pun.** Sheet & kolom baru (`Tugas_Ekstra`, `Laporan_Tugas`, `Field_Biodata`, `Galeri_Embed`, kolom `No_Member` & `Biodata` di sheet Member) dan pengaturan baru dibuat **otomatis** saat aplikasi pertama kali dibuka setelah update. Data lama tidak diubah. (Boleh juga menjalankan `setupAppEnvironment` sekali; aman, tidak menimpa apa pun.)
+5. **Frontend:** salin semua berkas dari ZIP baru ke folder repo Anda dan timpa yang lama, **kecuali `js/config.js`** (biarkan milik Anda yang berisi URL `/exec`). Lalu di PowerShell pada folder itu:
    ```bash
    git add .
-   git commit -m "Update v1.1.0"
+   git commit -m "Update v1.2.0"
    git push
    ```
-5. Tunggu 1–2 menit, buka portal, lalu tekan **Ctrl + Shift + R**.
+   Vercel (atau GitHub Pages) memperbarui situs otomatis dalam 1–2 menit.
+6. Buka portal & admin, lalu tekan **Ctrl + Shift + R**.
 
 **Cek hasil:**
-- Di desktop, halaman Masuk tampil dua kolom.
-- Di Admin, menu **Tampilan & Klasemen** punya bagian **Gambar Latar Portal**.
+- Di Admin ada menu baru **Tugas Tambahan** (di kelompok Konten & Member).
+- Di portal member (HP) ada menu **Materi** di navigasi bawah.
 - Kalau muncul pesan *"Aksi tidak dikenal … Backend Apps Script belum diperbarui"*, langkah 3 belum dilakukan.
 
-> 💡 Teks catatan di atas leaderboard (`LB_INFO`) Anda tetap memakai kalimat lama. Kalau ingin selaras dengan istilah baru, ubah di **Tampilan & Klasemen → Catatan di atas daftar**, misalnya: *"Peringkat memakai Total Poin Syiar sepanjang masa. Menukar hadiah memakai Saldo Poin Aktif, jadi peringkat Anda tidak turun."*
+### Setelah update (disarankan)
+- **Logo:** **Tampilan & Klasemen → Logo aplikasi → Unggah gambar** (PNG 512×512 px, latar transparan paling rapi) → **Simpan Tampilan**.
+- **Ikon di layar utama HP (PWA):** setelah logo disimpan, klik **Buat ikon dari logo** (bagian Identitas Merek) → unduh 4 file (`ikon-192.png`, `ikon-512.png`, `ikon-512-maskable.png`, `apple-touch-icon.png`) → taruh di folder repo **`assets/ikon/`** (timpa yang lama) → `git add .` → `git commit -m "Ikon baru"` → `git push`. Ikon layar utama memang harus lewat repo karena dibaca HP dari berkas, bukan dari database. Member yang sudah memasang portal di layar utama mungkin perlu menghapus lalu memasang ulang.
+- **Scene video:** ganti 6 video contoh dengan link YouTube Shorts / Instagram Anda (E7).
+- **Tugas Tambahan:** 4 tugas contoh ikut data demo dan terhapus bersama **Hapus Semua Data Demo**. Buat tugas resmi Anda sendiri, misalnya *Follow Instagram IbadTour* dengan link akun resmi (E8).
+- **Pusat WhatsApp → Konfigurasi → Pengiriman Aman:** profil bawaan **Aman (disarankan)**, jam kirim 07:00–21:00. Biarkan, kecuali Anda paham risikonya.
 
 ---
 
@@ -55,7 +58,7 @@ Anda menerima **dua jenis berkas**:
 
 | Berkas | Dipakai di | Cara pakai |
 |---|---|---|
-| `Kode.gs`, `Layanan.gs`, `Notifikasi.gs`, `Import.gs`, `Setup.gs`, `appsscript.json` | **Google Apps Script** (server/database) | Isinya disalin-tempel ke editor Apps Script (Bagian A) |
+| `Kode.gs`, `Layanan.gs`, `Fitur.gs`, `Notifikasi.gs`, `Import.gs`, `Setup.gs`, `appsscript.json` | **Google Apps Script** (server/database) | Isinya disalin-tempel ke editor Apps Script (Bagian A) |
 | `reward-reels-shahib.zip` | **GitHub Pages** (tampilan yang dibuka member & admin) | Diekstrak lalu di-*push* ke GitHub (Bagian B) |
 
 Isi ZIP setelah diekstrak (folder ini yang nanti di-`git init`):
@@ -91,10 +94,10 @@ reward-reels-shahib\        ← ✅ folder kerja Git ada DI SINI
 1. Buka **https://script.google.com** → klik **Proyek baru** (*New project*).
 2. Klik judul "Proyek tanpa judul" di kiri atas → ganti menjadi **Reward Reels SHAHIB — API** → **Ganti nama**.
 
-### A2. Tempel 5 berkas kode
+### A2. Tempel 6 berkas kode
 1. Di panel **Berkas** sebelah kiri sudah ada `Kode.gs`. Hapus semua isinya, lalu tempel isi berkas **`Kode.gs`** dari paket.
 2. Klik ikon **+** di sebelah "Berkas" → **Skrip** → beri nama `Layanan` (akhiran `.gs` ditambahkan otomatis) → tempel isi **`Layanan.gs`**.
-3. Ulangi untuk **`Notifikasi`**, **`Import`**, dan **`Setup`**.
+3. Ulangi untuk **`Fitur`**, **`Notifikasi`**, **`Import`**, dan **`Setup`**.
 4. Tekan **Ctrl + S** (atau ikon 💾) untuk menyimpan.
 
 Urutan berkas di panel kiri tidak berpengaruh.
@@ -261,12 +264,31 @@ Variabel yang bisa dipakai di templat: `{nama}` `{link}` `{institusi}` `{app}` +
 **Pusat WhatsApp → Blast WhatsApp**:
 1. Pilih sasaran: semua kontak CRM, member belum lapor hari ini, nomor tempel manual, atau kontak terpilih dari menu CRM.
 2. **Deteksi Nomor WA** (opsional) → nomor yang bukan WhatsApp ditandai dan bisa dilewati.
-3. Tulis pesan, pilih **batch 10 / 20 / 50**, jeda (misalnya `5` atau acak `3-8` detik) → **Mulai Blast**.
-4. Server mengirim 1 batch per menit **walau halaman ditutup**. Tombol **Kirim Batch Berikutnya** mempercepat, **Hentikan** membatalkan sisanya.
+3. Tulis pesan. Tombol **Variasi {a|b}** menyisipkan kalimat yang dipilih acak per penerima, misalnya `{Halo|Assalamu'alaikum|Salam hangat}`, supaya pesan tidak seragam. **Acak variasi** di pratinjau memperlihatkan contohnya.
+4. Kotak kecil di bawah pesan menunjukkan profil **Pengiriman Aman** yang berlaku dan **estimasi waktu selesai** → **Mulai Blast**.
+5. Server mengirim bertahap **walau halaman ditutup**, mengikuti jeda acak, istirahat, batas harian, dan jam kirim (D5). Tombol **Proses Sekarang** memproses gelombang berikutnya bila sedang tidak istirahat; **Hentikan** membatalkan sisanya.
 
-Tips anti-banned: mulai dengan batch 10, jeda acak ≥ 5 detik, pakai nomor yang sudah lama aktif, dan hormati kontak **opt-out** (mereka otomatis tidak masuk blast).
+Kontak **opt-out** otomatis tidak masuk blast. Nomor yang hasil deteksinya **Tidak Terdaftar** WhatsApp dilewati.
 
-### D5. Email
+### D5. Pengiriman Aman (anti-blokir)
+**Pusat WhatsApp → Konfigurasi → Pengiriman Aman.** Berlaku untuk **semua** WA (notifikasi otomatis & blast).
+
+| Profil | Jeda antarpesan | Istirahat | Batas/hari | Untuk |
+|---|---|---|---|---|
+| **Aman (disarankan)** | 25–70 dtk | 6–15 mnt tiap 10–18 pesan | 150 | Nomor biasa / baru |
+| Seimbang | 12–35 dtk | 3–8 mnt tiap 18–30 pesan | 300 | Nomor lama yang sudah "hangat" |
+| Cepat | 6–15 dtk | 2–4 mnt tiap 35–50 pesan | 600 | Nomor bisnis lama & daftar kecil |
+| Kustom | Anda tentukan | Anda tentukan | Anda tentukan | — |
+
+Pengaturan tambahan:
+- **Batas pesan per hari** (kosong = ikut profil) dan **jam kirim** (bawaan 07:00–21:00 WIB). Pesan di luar jam ini menunggu sampai jam kirim berikutnya.
+- **Indikator "sedang mengetik"**: penerima melihat status mengetik sebelum pesan masuk.
+- **Pemanasan nomor baru**: batas harian naik bertahap (20 → 35 → 50 → …). Nyalakan 1–2 minggu pertama untuk nomor baru.
+- Kartu status di kanan atas menunjukkan keadaan saat ini (*Siap mengirim*, *Istirahat aman antar-gelombang*, *Di luar jam kirim*, atau *Batas harian tercapai*) dan jumlah pesan hari ini.
+
+> ⚠️ **Jujur soal risiko:** Fonnte adalah WhatsApp *tidak resmi*. Pengaturan ini **menurunkan** risiko diblokir karena pola kirim dibuat mirip manusia, tetapi **tidak menjamin 100%**. Yang paling berpengaruh: kirim hanya ke orang yang mengenal Anda, sedikit link, isi pesan yang berguna, dan nomor yang sudah lama aktif. Bila banyak penerima melaporkan "spam", nomor tetap bisa diblokir.
+
+### D6. Email
 Saklar **Notifikasi Email** di tab yang sama. Email dikirim dari akun Google pemilik Apps Script. Kuota: ±100 email/hari (Gmail biasa) atau ±1.500/hari (Google Workspace); sisa kuota tampil di layar.
 
 ---
@@ -280,10 +302,10 @@ Cara masuk portal sebagai member demo: buka portal → ketik nama, misalnya **"a
 
 ### E2. Hapus data demo
 **Ekspor & Audit Log** → kartu **Data Demo** → **Hapus Semua Data Demo** → ketik **`HAPUS DEMO`** → **Hapus Permanen**.
-Yang terhapus hanya baris bertanda *Demo* (member, materi, laporan, penyesuaian, katalog, klaim). Pengaturan, akun admin, dan data asli tetap utuh.
+Yang terhapus hanya baris bertanda *Demo* (member, materi, laporan, penyesuaian, katalog, klaim, tugas tambahan & bukti tugas) serta video contoh di scene halaman Masuk. Pengaturan, akun admin, dan data asli tetap utuh.
 
 ### E3. Masukkan member asli
-- **Satu per satu**: **Kelola Member Syiar** → **Tambah Member Baru**. Member baru langsung menerima bonus poin selamat datang + Magic Link via WA (bila WA aktif).
+- **Satu per satu**: **Kelola Member Syiar** → **Tambah Member Baru**. Isi **No. Member** bila Anda punya penomoran sendiri (kosong = memakai ID otomatis `SHB-xxxx`), lalu isian biodata. Centang **Beri poin selamat datang** bila ingin memberi bonus (bawaannya mati; ubah bawaan di **Aturan Lapor & Waktu**). Magic Link dikirim via WA bila WA aktif.
 - **Sekaligus dari Excel/Sheets**: menu **Import Data** (Superadmin):
   1. Siapkan CSV/Sheet dengan header seperti `Nama, No_WhatsApp, Email, Kota, Saldo_Awal` (nama kolom fleksibel: `nama/nama lengkap`, `wa/no hp/whatsapp`, `email`, `kota/domisili`, `saldo/poin`). Unduh contoh lewat **Template CSV**.
   2. **Pindai (Dry-run)** → lihat jumlah *ditambah / diperbarui / dilewati* + peringatan. Belum ada yang ditulis.
@@ -293,8 +315,9 @@ Yang terhapus hanya baris bertanda *Demo* (member, materi, laporan, penyesuaian,
 ### E4. Materi harian
 **Materi Video Reels** → **Tambah Materi**:
 1. Unggah video ke Google Drive → klik kanan → **Bagikan** → *Akses umum*: **Siapa saja yang memiliki link** → salin link → tempel di **Link Google Drive video**.
-2. Isi tanggal tayang, judul, caption & tagar, thumbnail (opsional).
-3. **Poin override** (opsional) dan **aturan waktu khusus** (opsional).
+2. Isi tanggal tayang, judul, caption & tagar.
+3. **Thumbnail** (opsional): kosongkan untuk memakai cuplikan otomatis dari video Drive, klik **Ambil dari video** untuk memilih frame sendiri, atau **Unggah gambar** (ideal 540×960 px, tegak 9:16).
+4. **Poin override** (opsional) dan **aturan waktu khusus** (opsional).
 
 ### E5. Atur poin & promo
 **Pengaturan Poin & Promo** (urutan prioritas):
@@ -312,11 +335,43 @@ Login Superadmin → **Tampilan & Klasemen** → bagian **Gambar Latar Portal Me
 2. **Ornamen pola:** pilih pola emas bawaan, pola kustom (PNG transparan), atau tanpa pola.
 3. **Lapisan gelap:** geser 0–90%. Nilai 50–65% biasanya paling nyaman dibaca.
 4. **Gambar khusus per halaman** (opsional): Masuk, Tugas, Peringkat, Reward, Buku Kas, Profil. Kosong = ikut gambar utama.
-5. Lihat **Pratinjau halaman** di sebelah kanan, lalu klik **Simpan Tampilan**.
+5. Lihat **Pratinjau Langsung** di sebelah kanan (berubah seketika saat Anda mengetik/memilih), lalu klik **Simpan Tampilan**.
 
 Gambar mengisi pita gelap di bagian atas setiap halaman dan memudar halus ke latar. Kalau semua kolom dikosongkan, portal kembali memakai gradien hitam bawaan. Link yang tidak aman (bukan Drive/https/`assets/`) otomatis ditolak.
 
 > Memakai link Drive milik orang lain? Pastikan file itu dibagikan "Siapa saja yang memiliki link". Kalau tidak, gambar tidak tampil untuk member.
+
+**Semua kolom gambar** (logo, ikon tab, foto member, foto hadiah, thumbnail, sampul video, latar) memakai cara yang sama: **Unggah gambar** → geser untuk mengatur posisi, slider untuk zoom (**Pas semua** / **Penuhi bingkai**) → **Pakai & Unggah**. Panduan ukuran tampil di jendela itu. Foto dikompres otomatis dan disimpan ke folder **🖼️ Aset Tampilan**.
+
+### E7. Scene video di halaman Masuk
+**Tampilan & Klasemen → Scene video di bawah panel login:**
+1. Nyalakan saklarnya. Atur **judul**, **subjudul**, **jumlah ditampilkan** (diambil dari urutan teratas yang aktif), dan **kecepatan** gulir (lambat / sedang / cepat).
+2. **Tambah Video** → tempel link: `youtube.com/shorts/…`, `instagram.com/reel/…` atau `/p/…`, `tiktok.com/@akun/video/…`, atau link video Google Drive. Jenisnya dikenali otomatis.
+3. **Sampul**: YouTube mendapat sampul otomatis. **Instagram & TikTok perlu diberi sampul** (Unggah gambar, tegak 9:16), karena aplikasi tidak bisa mengambil sampul keduanya secara otomatis.
+4. Urutkan dengan tombol ▲, matikan sementara dengan saklar, lalu **Simpan Tampilan**.
+
+Di portal, kartu bergulir pelan ke samping, berhenti saat disentuh atau saat kursor di atasnya, dan diputar di jendela pop-up saat diketuk. Video tidak dimuat sebelum diketuk, jadi halaman Masuk tetap ringan. Bila pengguna mengaktifkan "kurangi gerakan" di HP-nya, scene tidak bergulir otomatis.
+
+### E8. Tugas Tambahan (opsional berpoin)
+Menu **Tugas Tambahan** → **Tambah Tugas**:
+1. Judul, deskripsi/cara mengerjakan, ikon, **link tujuan** + teks tombol (misalnya *Buka Instagram*).
+2. **Poin**, **bisa dikerjakan**: sekali / setiap hari / setiap minggu / setiap bulan.
+3. **Bukti dari member**: screenshot, link, teks, atau tanpa bukti. Isi **petunjuk bukti**, misalnya "Screenshot profil yang menunjukkan tombol Mengikuti".
+4. **Verifikasi**: *Dicek admin* (untuk follow/subscribe) atau *Otomatis* (poin langsung masuk, cocok untuk tugas ringan seperti testimoni).
+5. Opsional: tanggal mulai/selesai dan kuota.
+
+Pratinjau di kanan menunjukkan tampilan kartu di portal. Bukti yang masuk diperiksa di tab **Verifikasi Bukti** (setujui satu-satu atau **Setujui Semua**, tolak dengan alasan). Poin tugas masuk ke Saldo & Total Poin Syiar dan tercatat di Buku Kas member.
+
+> Aplikasi tidak bisa mengecek sendiri apakah member benar-benar mem-follow; karena itu bukti screenshot + verifikasi admin.
+
+### E9. Biodata & No. Member
+**Kelola Member Syiar → Atur Isian Biodata:**
+- Isian bawaan (No. Member, Kota, Email, Foto profil) tidak bisa dihapus tetapi bisa dinonaktifkan. **Nama** dan **No. WhatsApp** selalu wajib.
+- **Tambah Isian** untuk data lain (misalnya Ukuran kaos, Tanggal lahir, Instagram). Untuk tipe *Pilihan*, tulis opsinya dipisah `|`, misalnya `S|M|L|XL`.
+- Per isian: **Wajib** atau tidak, **Aktif**, dan akses member: *disembunyikan*, *member melihat*, atau *member boleh isi* (member mengisinya sendiri di **Profil → Biodata Saya**).
+
+### E10. Kategori poin & hadiah
+Kolom **Kategori** di Penyesuaian Poin dan Katalog Hadiah bisa dipilih dari daftar atau **diketik baru**; kategori baru otomatis masuk daftar. Klik ⚙️ di sebelah kolom untuk menambah, menghapus, atau mengurutkan daftar. Mengubah daftar tidak mengubah data lama.
 
 ---
 
@@ -344,7 +399,8 @@ Disimpan **hanya** di Script Properties (Apps Script → ⚙️ Setelan Proyek �
 | `SESSION_SECRET` | Kunci tanda tangan sesi admin & Magic Link (dibuat otomatis) |
 | `ADM_PW_<username>` | Hash + salt sandi admin (sandi asli tidak pernah disimpan) |
 | `FONNTE_TOKEN` | Token WhatsApp (diisi dari dashboard) |
-| `SPREADSHEET_ID`, `ROOT_FOLDER_ID`, `FOLDER_*` | ID database & folder (termasuk `FOLDER_ASET` untuk gambar latar) |
+| `SPREADSHEET_ID`, `ROOT_FOLDER_ID`, `FOLDER_*` | ID database & folder (termasuk `FOLDER_ASET` untuk gambar yang diunggah) |
+| `SKEMA_VERSI`, `WA_*` | Penanda migrasi otomatis & status Pengiriman Aman (jumlah pesan hari ini, istirahat). Dibuat otomatis, jangan diubah |
 
 Aturan penting:
 - **Jangan** menambah editor proyek Apps Script sembarangan, karena editor bisa melihat Script Properties. Untuk tim, cukup buat akun di menu **Akun Admin**.
@@ -407,7 +463,14 @@ Tunggu 1–2 menit. Bila browser masih menampilkan versi lama, tekan **Ctrl + Sh
 | Setelah update kode, perilaku masih lama | Deployment belum dibuat **Versi baru** (Bagian H) |
 | "Aksi tidak dikenal … Backend Apps Script belum diperbarui" | Tampilan sudah versi baru, server belum. Tempel `.gs` terbaru → **Kelola deployment → Edit → Versi baru** |
 | Gambar latar tidak muncul | File Drive belum dibagikan "Siapa saja yang memiliki link", atau link bukan gambar. Cek kotak kecil di sebelah kolom (bergaris merah = link tidak valid) |
+| Server galat "… is not defined" setelah update v1.2.0 | Berkas **`Fitur.gs`** belum dibuat di Apps Script. Buat, tempel, simpan, lalu **Versi baru** |
+| Logo / gambar tampil kotak abu-abu | File Drive tidak bisa dibuka publik. Paling mudah: hapus lalu **Unggah gambar** dari kolom itu (otomatis dibagikan dengan benar) |
+| Ikon di layar utama HP masih ikon lama | Ikon layar utama dibaca dari folder `assets/ikon/` di repo. Buat ikon dari logo → taruh 4 file di `assets/ikon/` → push. Di HP: hapus ikon lama lalu pasang ulang |
+| Scene video: kartu Instagram/TikTok polos | Beri **Sampul** (Unggah gambar). Sampul Instagram & TikTok tidak bisa diambil otomatis |
+| Video Instagram tidak bisa diputar di pop-up | Akun/postingan bersifat privat, atau link bukan reel/post. Pakai link postingan publik |
+| WA lama terkirim / "Istirahat" | Normal: Pengiriman Aman sedang beristirahat, di luar jam kirim, atau batas harian tercapai. Lihat kartu status di **Konfigurasi**. Untuk tes cepat, pakai **Kirim Tes WA** |
+| Member baru tidak dapat poin selamat datang | Bawaan v1.2.0 memang mati. Nyalakan di **Aturan Lapor & Waktu**, atau centang per member di form |
 
 ---
 
-*Reward Content Reels SHAHIB IbadTour · GAS REST API + GitHub Pages · v1.1.0*
+*Reward Content Reels SHAHIB IbadTour · GAS REST API + GitHub Pages / Vercel · v1.2.0*

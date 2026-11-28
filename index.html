@@ -14,9 +14,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/responsif.css?v=1.1.0">
-  <link rel="stylesheet" href="css/tema.css?v=1.1.0">
-  <link rel="stylesheet" href="css/member.css?v=1.1.0">
+  <link rel="stylesheet" href="css/responsif.css?v=1.2.0">
+  <link rel="stylesheet" href="css/tema.css?v=1.2.0">
+  <link rel="stylesheet" href="css/member.css?v=1.2.0">
   <script>try{var t=localStorage.getItem('rr_tema')||'otomatis';if(t==='otomatis')t=matchMedia('(prefers-color-scheme: dark)').matches?'gelap':'terang';document.documentElement.dataset.tema=t;document.documentElement.dataset.animasi=localStorage.getItem('rr_animasi')||'normal';}catch(e){}window.APP_JENIS='member';</script>
 </head>
 <body class="portal" data-judul="Portal Member">
@@ -27,6 +27,7 @@
       <div class="teks-muat">Reward Reels IbadTour<span>Menyiapkan portal syiar Anda…</span></div>
     </div>
   </div>
+  <script>/* logo & nama terakhir dari cache — tampil sejak layar pembuka */try{var b=JSON.parse(localStorage.getItem('rr_brand')||'null');if(b){var l=String(b.APP_LOGO||''),m=l.match(/\/d\/([A-Za-z0-9_-]{20,})/)||l.match(/[?&]id=([A-Za-z0-9_-]{20,})/);if(m&&/drive\.google|docs\.google/.test(l)&&!/thumbnail\?/.test(l))l='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w512';if(/^(https:|data:image|assets\/)/.test(l))[].forEach.call(document.querySelectorAll('#layar-awal img'),function(i){i.onerror=function(){this.onerror=null;this.src='assets/logo.svg';};i.src=l;});if(b.APP_NAMA){var t=document.querySelector('#layar-awal .teks-muat');if(t&&t.firstChild&&t.firstChild.nodeType===3&&!/Admin/.test(t.firstChild.nodeValue))t.firstChild.nodeValue=b.APP_NAMA;}}}catch(e){}</script>
   <div class="latar-hias" aria-hidden="true"><div class="sorot-emas"></div></div>
 
   <header class="tb-m" id="topbar">
@@ -37,6 +38,7 @@
       </a>
       <nav class="tb-nav" aria-label="Menu utama">
         <a href="#/tugas" data-menu="tugas"><svg class="ik"><use href="#i-video"/></svg>Tugas</a>
+        <a href="#/materi" data-menu="materi"><svg class="ik"><use href="#i-grid"/></svg>Materi</a>
         <a href="#/peringkat" data-menu="peringkat"><svg class="ik"><use href="#i-piala"/></svg>Peringkat</a>
         <a href="#/reward" data-menu="reward"><svg class="ik"><use href="#i-hadiah"/></svg>Reward</a>
         <a href="#/riwayat" data-menu="riwayat"><svg class="ik"><use href="#i-buku"/></svg>Buku Kas</a>
@@ -69,6 +71,7 @@
 
   <nav class="bawah-nav" id="nav-bawah" aria-label="Navigasi cepat">
     <a href="#/tugas" data-menu="tugas"><svg class="ik"><use href="#i-video"/></svg><span>Tugas</span></a>
+    <a href="#/materi" data-menu="materi"><svg class="ik"><use href="#i-grid"/></svg><span>Materi</span></a>
     <a href="#/peringkat" data-menu="peringkat"><svg class="ik"><use href="#i-grafik"/></svg><span>Peringkat</span></a>
     <a href="#/reward" data-menu="reward"><svg class="ik"><use href="#i-hadiah"/></svg><span>Reward</span><i class="titik" id="titik-reward" hidden></i></a>
     <a href="#/riwayat" data-menu="riwayat"><svg class="ik"><use href="#i-riwayat"/></svg><span>Riwayat</span></a>
@@ -79,11 +82,11 @@
   <div class="toast-wadah" id="toast" aria-live="polite"></div>
   <noscript><div style="padding:24px">Portal ini membutuhkan JavaScript.</div></noscript>
 
-  <script src="js/config.js?v=1.1.0" defer></script>
-  <script src="js/ikon.js?v=1.1.0" defer></script>
-  <script src="js/responsif.js?v=1.1.0" defer></script>
-  <script src="js/data.js?v=1.1.0" defer></script>
-  <script src="js/bantu.js?v=1.1.0" defer></script>
-  <script src="js/member.js?v=1.1.0" defer></script>
+  <script src="js/config.js?v=1.2.0" defer></script>
+  <script src="js/ikon.js?v=1.2.0" defer></script>
+  <script src="js/responsif.js?v=1.2.0" defer></script>
+  <script src="js/data.js?v=1.2.0" defer></script>
+  <script src="js/bantu.js?v=1.2.0" defer></script>
+  <script src="js/member.js?v=1.2.0" defer></script>
 </body>
 </html>

@@ -177,27 +177,83 @@
     if (/^#[0-9a-f]{6}$/i.test(app.WARNA_UTAMA || '')) { r.setProperty('--gelap', app.WARNA_UTAMA); }
     MR.qsa('[data-app="nama"]').forEach(function (el) { if (app.APP_NAMA) el.textContent = app.APP_NAMA; });
     MR.qsa('[data-app="sub"]').forEach(function (el) { if (app.APP_SUB) el.textContent = app.APP_SUB; });
-    MR.qsa('[data-app="logo"]').forEach(function (el) { if (app.APP_LOGO && el.getAttribute('src') !== app.APP_LOGO) el.src = app.APP_LOGO; });
-    var fav = D.querySelector('link[rel=icon]'); if (fav && app.APP_FAVICON) fav.href = app.APP_FAVICON;
+    MR.qsa('[data-app="org"]').forEach(function (el) { if (app.APP_ORG) el.textContent = app.APP_ORG; });
+    var logo = logoApp(app);
+    MR.qsa('[data-app="logo"]').forEach(function (el) { if (el.getAttribute('src') !== logo) { delete el.dataset.cad; el.src = logo; } });
+    /* ikon tab browser: favicon khusus, atau ikut logo bila logo sudah diganti */
+    var fav = D.querySelector('link[rel=icon]'), favUrl = urlGambar(app.APP_FAVICON);
+    if (!favUrl || (/^assets\/favicon\.svg$/.test(favUrl) && !/^assets\//.test(logo))) favUrl = /^assets\//.test(logo) ? 'assets/favicon.svg' : logo;
+    if (fav && fav.getAttribute('href') !== favUrl) { fav.removeAttribute('type'); fav.href = favUrl; }
     if (app.APP_NAMA && D.body.dataset.judul) D.title = D.body.dataset.judul + ' · ' + app.APP_NAMA;
     /* gambar latar pita hero (diatur Admin → Tampilan & Klasemen) */
     var setVar = function (nama, nilai) { if (nilai) r.setProperty(nama, nilai); else r.removeProperty(nama); };
-    setVar('--bg-hero-img', urlCss(app.BG_HERO_GLOBAL));
+    var pasangBg = function (nama, nilai) {
+      var css = urlCss(nilai); setVar(nama, css);
+      if (css && idDrive(urlGambar(nilai))) pastikanGambar(urlGambar(nilai)).then(function (u) { if (u && u !== urlGambar(nilai)) setVar(nama, urlCss(u)); else if (!u) setVar(nama, ''); });
+    };
+    pasangBg('--bg-hero-img', app.BG_HERO_GLOBAL);
     var pola = String(app.BG_POLA_OVERLAY || '').trim();
-    setVar('--bg-pola-img', /^tanpa$/i.test(pola) ? 'none' : urlCss(pola));
-    LATAR_RUTE.forEach(function (k) { setVar('--bg-' + k + '-img', urlCss(app['BG_' + k.toUpperCase()])); });
+    if (/^tanpa$/i.test(pola)) setVar('--bg-pola-img', 'none'); else pasangBg('--bg-pola-img', pola);
+    LATAR_RUTE.forEach(function (k) { pasangBg('--bg-' + k + '-img', app['BG_' + k.toUpperCase()]); });
     var g = String(app.BG_GELAP == null ? '' : app.BG_GELAP).trim();
     setVar('--bg-gelap', g !== '' && isFinite(Number(g)) ? String(Math.max(0, Math.min(90, Number(g))) / 100) : '');
     _brand = app; latar();
   }
   /* ---------- gambar latar: URL aman untuk CSS + status per halaman ---------- */
   var LATAR_RUTE = ['masuk', 'tugas', 'peringkat', 'reward', 'riwayat', 'profil'], _brand = null;
-  function urlGambar(u) {
-    u = String(u || '').trim(); if (!u) return '';
+  /** ID file Google Drive dari link apa pun (file/d/…, open?id=, uc?id=, thumbnail?id=, lh3…/d/…) */
+  function idDrive(u) {
+    u = String(u || '');
+    if (!/drive\.google\.com|docs\.google\.com|googleusercontent\.com/.test(u)) return '';
     var m = u.match(/\/d\/([A-Za-z0-9_-]{20,})/) || u.match(/[?&]id=([A-Za-z0-9_-]{20,})/);
-    if (m && /drive\.google\.com|docs\.google\.com/.test(u)) u = 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w2000';
+    return m ? m[1] : '';
+  }
+  /** Link Google Drive (halaman "lihat") → URL gambar langsung; https/assets/data dibiarkan */
+  function urlGambar(u, sz) {
+    u = String(u || '').trim(); if (!u) return '';
+    var id = idDrive(u);
+    if (id && !/thumbnail\?/.test(u)) u = 'https://drive.google.com/thumbnail?id=' + id + '&sz=w' + (sz || 2000);
     if (W.DemoServer && W.DemoServer.gambar) u = W.DemoServer.gambar(u);      // khusus mode pratinjau
     return u;
+  }
+  function logoApp(app) { var l = urlGambar((app || _brand || {}).APP_LOGO, 512); return l && /^(https:\/\/|assets\/|data:image\/)/.test(l) ? l : 'assets/logo.svg'; }
+  /* ---------- cadangan gambar Drive: thumbnail → lh3 → lewat server → gambar bawaan ---------- */
+  var _cad = {};
+  function viaServer(id) {
+    if (_cad[id]) return _cad[id];
+    if (!W.API || !W.API.siap || !W.API.siap()) return Promise.reject();
+    _cad[id] = W.API.panggil('pub.gambar', { id: id }, { diam: true, baca: true }).then(function (d) { return 'data:' + d.tipe + ';base64,' + d.data; });
+    _cad[id].catch(function () { setTimeout(function () { delete _cad[id]; }, 60000); });
+    return _cad[id];
+  }
+  function cadangan(img) {
+    var src = img.getAttribute('src') || '', tahap = img.dataset.cad || '', id = idDrive(src) || img.dataset.driveId || '';
+    if (img.dataset.cadangan && tahap === '') { img.dataset.cad = 'alt'; img.src = img.dataset.cadangan; return; }
+    if (id && (tahap === '' || tahap === 'alt')) { img.dataset.cad = 'lh3'; img.dataset.driveId = id; img.src = 'https://lh3.googleusercontent.com/d/' + id + '=w1000'; return; }
+    if (id && tahap === 'lh3') {
+      img.dataset.cad = 'server';
+      viaServer(id).then(function (u) { img.src = u; }).catch(function () { gagal(img); });
+      return;
+    }
+    if (tahap !== 'akhir') gagal(img);
+  }
+  function gagal(img) {
+    img.dataset.cad = 'akhir'; img.classList.add('gbr-gagal');
+    var cad = img.dataset.app === 'logo' || img.closest('[data-app-logo]') ? 'assets/logo.svg' : img.dataset.kosong;
+    if (cad && img.getAttribute('src') !== cad) img.src = cad;
+  }
+  D.addEventListener('error', function (ev) { var t = ev.target; if (t && t.tagName === 'IMG' && t.getAttribute('src')) cadangan(t); }, true);
+  /** Untuk latar CSS: pastikan gambar bisa dimuat; bila tidak, pakai lh3 lalu jalur server */
+  function pastikanGambar(u) {
+    return new Promise(function (ok) {
+      if (!u || /^(assets\/|data:)/.test(u)) return ok(u);
+      var id = idDrive(u), coba = [u].concat(id ? ['https://lh3.googleusercontent.com/d/' + id + '=w2000'] : []), i = 0;
+      (function lanjut() {
+        if (i >= coba.length) { if (id) viaServer(id).then(ok, function () { ok(''); }); else ok(''); return; }
+        var im = new Image(), url = coba[i++];
+        im.onload = function () { ok(url); }; im.onerror = lanjut; im.src = url;
+      })();
+    });
   }
   function urlCss(u) {
     u = urlGambar(u); if (!u || !/^(https:\/\/|assets\/|data:image\/)/i.test(u)) return '';
@@ -238,6 +294,6 @@
   }
 
   W.RR = { F: F, Odo: Odo, Gambar: Gambar, salin: salin, Tema: Tema, Animasi: Animasi, PWA: PWA, tilt: tilt, riak: riak, konfeti: konfeti, branding: branding, geserTutup: geserTutup, sukses: sukses,
-    latar: latar, urlGambar: urlGambar, urlCss: urlCss, LATAR_RUTE: LATAR_RUTE,
+    latar: latar, urlGambar: urlGambar, urlCss: urlCss, LATAR_RUTE: LATAR_RUTE, idDrive: idDrive, logoApp: logoApp, pastikanGambar: pastikanGambar, viaServer: viaServer,
     e: e, BULAN: BULAN };
 })(window, document);
