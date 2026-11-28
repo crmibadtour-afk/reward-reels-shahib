@@ -1,11 +1,57 @@
 # Panduan Instalasi — Reward Content Reels SHAHIB IbadTour
 
-**Member Portal, Leaderboard & Admin Console** · versi 1.2.1
+**Member Portal, Leaderboard & Admin Console** · versi 1.3.0
 
 Panduan ini ditulis untuk orang yang **belum pernah** memakai Apps Script atau GitHub. Ikuti urutannya dari atas ke bawah, satu langkah demi satu langkah. Total waktu kira-kira 45–60 menit.
 
-> **Sudah memasang v1.2.0?** Cukup ikuti **Update ke v1.2.1** tepat di bawah ini (frontend saja, ±5 menit).
-> **Masih v1.0.0 atau v1.1.0?** Ikuti **Update ke v1.2.0** lalu salin frontend dari ZIP terbaru. Data, akun, dan pengaturan Anda tetap aman.
+> **Sudah memasang v1.2.x?** Ikuti **Update ke v1.3.0** tepat di bawah ini (±10 menit).
+> **Masih v1.0.0 atau v1.1.0?** Ikuti **Update ke v1.2.0** (berkas `Fitur.gs`), lalu langkah v1.3.0. Data, akun, dan pengaturan Anda tetap aman.
+
+---
+
+## Update ke v1.3.0 (±10 menit)
+
+### Apa yang baru
+1. **Menu Kelola Member jadi satu.** *CRM Kontak* dan *Import Data* tidak lagi ada di sidebar. Semuanya ada di **Kelola Member**, dengan tiga tab:
+   - **Member** — tambah, edit, nonaktifkan, **hapus**, Magic Link, leaderboard on/off.
+   - **Kontak & CRM** — buku kontak WA/email, termasuk kontak di luar member seperti calon jamaah & prospek.
+   - **Import CSV** — isi data massal (khusus Superadmin).
+
+   Alamat lama `#/crm` dan `#/import` otomatis diarahkan ke tab yang sesuai.
+2. **Hapus member permanen** (khusus Superadmin): tombol 🗑 di setiap baris, atau centang beberapa member → **Hapus**.
+   - Sebelum menghapus, aplikasi menampilkan rincian yang ikut terhapus: laporan reels, penyesuaian poin, klaim hadiah, bukti tugas, kontak CRM.
+   - Wajib mengetik **HAPUS** untuk konfirmasi. **Tidak bisa dikembalikan.**
+   - Stok hadiah dari klaim yang masih "Diproses" dikembalikan ke katalog, dan pesan WA yang belum terkirim ke member itu dibatalkan.
+   - Berkas di Google Drive (screenshot, foto) tidak ikut dihapus.
+   - Hanya ingin member berhenti sementara? Pakai **Nonaktifkan** (riwayat tetap ada).
+3. **Import CSV lebih lengkap.** **Unduh Template CSV** otomatis berisi kolom `Nama, No_WhatsApp, No_Member, Kota, Email`, **semua isian biodata tambahan Anda** (mis. Ukuran kaos), `Saldo_Awal, Status, Catatan`.
+   - No. Member yang sudah dipakai dan isian di luar pilihan dilewati dengan peringatan.
+   - Import ulang tidak membuat data ganda; nomor WA dipakai sebagai kunci.
+4. **Menu baru: Tier & Periode Syiar** (kelompok Poin & Reward).
+   - **Tier Syiar**: nama, poin minimal, warna, ikon, dan keterangan/keuntungan bisa diubah; tier bisa ditambah atau dihapus (maksimal 8). Badge tier di seluruh aplikasi ikut warna yang Anda pilih. Member melihat tier, keuntungannya, dan "X poin lagi menuju tier berikutnya" di Tugas & Profil.
+   - **Periode Syiar**: Total Poin Syiar, Tier, dan Leaderboard hanya menghitung poin dari laporan yang **dikirim** di dalam periode aktif. **Periode 1 sudah diisi 1 November – 31 Desember 2026.**
+   - **Mulai Periode Baru**: peringkat periode lama disimpan ke **Arsip Periode** (bisa dilihat & diekspor CSV), lalu Total Poin Syiar & Tier semua member mulai lagi dari 0.
+   - Pilihan **Saldo**: *Lanjut* (saldo lama tetap bisa ditukar hadiah) atau *Reset* (saldo ikut kembali ke 0).
+   - **Tidak ada data yang dihapus.** Periode hanya menentukan tanggal mana yang dihitung, jadi bila salah mengatur tanggal, cukup ubah lagi tanggalnya dan poin kembali seperti semula.
+5. Batas Tier Gold/Platinum di *Tampilan & Klasemen* dipindah ke menu Tier & Periode Syiar. Tier lama (Silver 0, Gold, Platinum) otomatis menjadi isi awal sehingga tidak ada yang berubah sampai Anda mengubahnya.
+
+### Langkah update
+1. **Apps Script — ganti 5 berkas:** `Kode.gs`, `Layanan.gs`, `Fitur.gs`, `Import.gs`, `Setup.gs`. Untuk tiap berkas: buka → **Ctrl + A** → **Delete** sampai kosong → tempel isi baru → **Ctrl + S**. `Notifikasi.gs` dan `appsscript.json` **tidak berubah**.
+   > ⚠️ Pastikan tidak ada isi yang tertempel dua kali (galat *"Identifier … has already been declared"* berarti ada berkas berisi kode ganda).
+2. **Wajib:** **Terapkan → Kelola deployment → ✏️ Edit → Versi: Versi baru → Terapkan.**
+3. Tidak perlu menjalankan apa pun. Sheet baru **Periode_Arsip** dan pengaturan baru (daftar tier, Periode 1) dibuat otomatis saat aplikasi pertama dibuka.
+4. **Frontend:** salin semua isi ZIP v1.3.0 ke folder repo, **kecuali `js/config.js`** → `git add .` → `git commit -m "Update v1.3.0"` → `git push`.
+5. Buka admin → **Ctrl + Shift + R**.
+
+**Cek hasil:**
+- Sidebar: ada **Tier & Periode Syiar**; *CRM Kontak* & *Import Data* sudah tidak ada; **Kelola Member** punya tab Member · Kontak & CRM · Import CSV.
+- **Tier & Periode Syiar** → Periode Aktif menunjukkan **Periode 1 · 1 Nov 2026 – 31 Des 2026**.
+
+### Cara pakai periode (contoh untuk Periode 1)
+- Selama 1 Nov – 31 Des 2026, semua poin masuk ke **Periode 1**.
+- Setelah 31 Desember, layar Tier & Periode menampilkan "Periode 1 sudah berakhir". Poin dari laporan setelah tanggal itu **tersimpan**, tapi belum dihitung sampai periode baru dimulai.
+- Pada 1 Januari 2027 (atau sesudahnya), klik **Mulai Periode Baru** → nama otomatis *Periode 2*, tanggal mulai otomatis *1 Jan 2027* → pilih Saldo *Lanjut* / *Reset* → ketik **MULAI**.
+- Periode baru tidak bisa dimulai dengan tanggal di masa depan. Ini mencegah ada poin yang tidak terhitung di periode mana pun.
 
 ---
 
@@ -45,7 +91,7 @@ Panduan ini ditulis untuk orang yang **belum pernah** memakai Apps Script atau G
 3. **Kategori bebas diketik.** Kolom kategori (Penyesuaian Poin & Katalog Hadiah) bisa dipilih dari daftar **atau** diketik baru; kategori baru otomatis masuk daftar. Tombol ⚙️ di sebelah kolom untuk mengelola daftarnya.
 4. **Semua kolom gambar bisa unggah file** (bukan hanya link): logo, ikon tab, foto member, foto hadiah, thumbnail materi, sampul video, gambar latar. Ada jendela **atur posisi + zoom**, panduan ukuran per jenis gambar, dan hasilnya otomatis disimpan ke Drive (folder 🖼️ Aset Tampilan) lalu dibagikan "Siapa saja yang memiliki link".
 5. **Thumbnail materi otomatis.** Kosongkan thumbnail → dipakai cuplikan dari video Drive. Atau klik **Ambil dari video** untuk memilih frame sendiri, atau **Unggah gambar**.
-6. **Biodata member dinamis + No. Member manual.** **Kelola Member Syiar → Atur Isian Biodata**: tambah/hapus/urutkan isian (teks singkat, paragraf, angka, tanggal, pilihan, email, link, telepon), wajib atau tidak, dan apakah member boleh melihat/mengisinya sendiri di Profil. **No. Member** kini bisa ditulis manual (misalnya `IBD-2026-007`); ID internal `SHB-xxxx` tetap ada supaya Magic Link lama tetap berlaku.
+6. **Biodata member dinamis + No. Member manual.** **Kelola Member → Atur Isian Biodata**: tambah/hapus/urutkan isian (teks singkat, paragraf, angka, tanggal, pilihan, email, link, telepon), wajib atau tidak, dan apakah member boleh melihat/mengisinya sendiri di Profil. **No. Member** kini bisa ditulis manual (misalnya `IBD-2026-007`); ID internal `SHB-xxxx` tetap ada supaya Magic Link lama tetap berlaku.
 7. **Pengiriman Aman WhatsApp (anti-blokir).** Semua WA (notifikasi & blast) dikirim dengan jeda acak, istirahat acak tiap beberapa pesan, batas harian, jam kirim, indikator "sedang mengetik", pemanasan nomor baru, dan variasi kalimat `{Halo|Assalamu'alaikum}`. Pilih profil **Aman / Seimbang / Cepat / Kustom** di **Pusat WhatsApp → Konfigurasi**. Lihat D5.
 8. **Pratinjau langsung** di **Tampilan & Klasemen**: setiap ketikan, warna, logo, dan saklar langsung terlihat di HP mini di kanan, untuk 6 halaman portal.
 9. **Menu Materi di portal member**: kumpulan semua materi yang pernah diunggah, dengan pencarian, filter (bisa dilapor / menunggu / disetujui), dan detail (putar video, unduh, salin caption, lapor).
@@ -336,12 +382,14 @@ Cara masuk portal sebagai member demo: buka portal → ketik nama, misalnya **"a
 Yang terhapus hanya baris bertanda *Demo* (member, materi, laporan, penyesuaian, katalog, klaim, tugas tambahan & bukti tugas) serta video contoh di scene halaman Masuk. Pengaturan, akun admin, dan data asli tetap utuh.
 
 ### E3. Masukkan member asli
-- **Satu per satu**: **Kelola Member Syiar** → **Tambah Member Baru**. Isi **No. Member** bila Anda punya penomoran sendiri (kosong = memakai ID otomatis `SHB-xxxx`), lalu isian biodata. Centang **Beri poin selamat datang** bila ingin memberi bonus (bawaannya mati; ubah bawaan di **Aturan Lapor & Waktu**). Magic Link dikirim via WA bila WA aktif.
-- **Sekaligus dari Excel/Sheets**: menu **Import Data** (Superadmin):
-  1. Siapkan CSV/Sheet dengan header seperti `Nama, No_WhatsApp, Email, Kota, Saldo_Awal` (nama kolom fleksibel: `nama/nama lengkap`, `wa/no hp/whatsapp`, `email`, `kota/domisili`, `saldo/poin`). Unduh contoh lewat **Template CSV**.
-  2. **Pindai (Dry-run)** → lihat jumlah *ditambah / diperbarui / dilewati* + peringatan. Belum ada yang ditulis.
-  3. **Jalankan Import**. Aman diulang: nomor yang sama tidak menjadi data ganda, dan saldo awal tidak dobel.
-- Lalu **Kelola Member** → centang member → **Kirim Magic Link**.
+- **Satu per satu**: **Kelola Member** → tab **Member** → **Tambah Member Baru**. Isi **No. Member** bila Anda punya penomoran sendiri (kosong = memakai ID otomatis `SHB-xxxx`), lalu isian biodata. Centang **Beri poin selamat datang** bila ingin memberi bonus (bawaannya mati; ubah bawaan di **Aturan Lapor & Waktu**). Magic Link dikirim via WA bila WA aktif.
+- **Sekaligus dari Excel/Sheets**: **Kelola Member** → tab **Import CSV** (Superadmin):
+  1. Klik **Unduh Template CSV**. Kolomnya mengikuti isian biodata Anda. Isi di Excel / Google Sheets, **satu baris = satu member**, jangan ubah baris judul, hapus baris contoh.
+  2. Simpan sebagai **CSV** (Excel: *File → Save As → CSV UTF-8*; Google Sheets: *File → Download → .csv*).
+  3. Pilih file → **Pindai (Dry-run)** → lihat jumlah *ditambah / diperbarui / dilewati* + peringatan. Belum ada yang ditulis.
+  4. **Jalankan Import**. Aman diulang: nomor yang sama tidak menjadi data ganda, dan saldo awal tidak dobel. Tab *Spreadsheet Lain* bisa mengambil langsung dari Google Sheet lama (akun Google yang sama).
+- Lalu tab **Member** → centang member → **Kirim Magic Link**.
+- **Menghapus member** (Superadmin): 🗑 di baris member, atau centang → **Hapus** → periksa rinciannya → ketik **HAPUS**. Data yang dihapus tidak bisa dikembalikan; untuk berhenti sementara pakai **Nonaktifkan**.
 
 ### E4. Materi harian
 **Materi Video Reels** → **Tambah Materi**:
@@ -396,7 +444,7 @@ Pratinjau di kanan menunjukkan tampilan kartu di portal. Bukti yang masuk diperi
 > Aplikasi tidak bisa mengecek sendiri apakah member benar-benar mem-follow; karena itu bukti screenshot + verifikasi admin.
 
 ### E9. Biodata & No. Member
-**Kelola Member Syiar → Atur Isian Biodata:**
+**Kelola Member → Atur Isian Biodata:**
 - Isian bawaan (No. Member, Kota, Email, Foto profil) tidak bisa dihapus tetapi bisa dinonaktifkan. **Nama** dan **No. WhatsApp** selalu wajib.
 - **Tambah Isian** untuk data lain (misalnya Ukuran kaos, Tanggal lahir, Instagram). Untuk tipe *Pilihan*, tulis opsinya dipisah `|`, misalnya `S|M|L|XL`.
 - Per isian: **Wajib** atau tidak, **Aktif**, dan akses member: *disembunyikan*, *member melihat*, atau *member boleh isi* (member mengisinya sendiri di **Profil → Biodata Saya**).
@@ -502,8 +550,12 @@ Tunggu 1–2 menit. Bila browser masih menampilkan versi lama, tekan **Ctrl + Sh
 | WA lama terkirim / "Istirahat" | Normal: Pengiriman Aman sedang beristirahat, di luar jam kirim, atau batas harian tercapai. Lihat kartu status di **Konfigurasi**. Untuk tes cepat, pakai **Kirim Tes WA** |
 | Nama di bawah ikon HP masih nama lama | Normal untuk HP yang sudah memasang. Android: setujui pembaruan dari menu titik tiga aplikasi, atau hapus ikon & pasang ulang. iPhone: hapus ikon & pasang ulang. Lihat tabel di "Update ke v1.2.1" |
 | `…/manifest.webmanifest` masih nama lama | Tunggu 5 menit (cache Vercel). Pastikan folder `api` & `vercel.json` ikut ter-push. Bukan di Vercel (mis. GitHub Pages)? Nama manifest hanya bisa diubah manual di berkas `manifest.webmanifest` |
+| Menu CRM Kontak / Import Data hilang | Sejak v1.3.0 keduanya menjadi tab di **Kelola Member** (Kontak & CRM, Import CSV) |
+| Total Poin Syiar member tiba-tiba 0 / lebih kecil | Periksa **Tier & Periode Syiar**: poin hanya dihitung dari laporan yang dikirim di dalam tanggal periode aktif. Ubah tanggalnya bila keliru (data tidak hilang) |
+| "Periode 1 sudah berakhir" | Klik **Mulai Periode Baru** (tanggal mulai otomatis sehari setelah periode lama berakhir) |
+| Tidak ada tombol hapus / tab Import CSV | Khusus Superadmin |
 | Member baru tidak dapat poin selamat datang | Bawaan v1.2.0 memang mati. Nyalakan di **Aturan Lapor & Waktu**, atau centang per member di form |
 
 ---
 
-*Reward Content Reels SHAHIB IbadTour · GAS REST API + GitHub Pages / Vercel · v1.2.1*
+*Reward Content Reels SHAHIB IbadTour · GAS REST API + GitHub Pages / Vercel · v1.3.0*

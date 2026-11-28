@@ -8,6 +8,16 @@
   function pilSeg(root) { qsa('.seg', root).forEach(function (s) { var b = qs('button.aktif', s), p = qs('.pil', s); if (b && p) { p.style.width = b.offsetWidth + 'px'; p.style.transform = 'translateX(' + (b.offsetLeft - 4) + 'px)'; } }); }
   function fokusCari(sel) { setTimeout(function () { var i = qs(sel); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 30); }
   function waBadge(s) { return s === 'Terdaftar' ? '<span class="wa-badge ya">' + ik('cek', 'kecil') + 'WA</span>' : s === 'Tidak Terdaftar' ? '<span class="wa-badge tidak">' + ik('x', 'kecil') + 'bukan WA</span>' : '<span class="wa-badge belum">? belum dicek</span>'; }
+  /** [judul kolom, wajib?, penjelasan, contoh] — bawaan + isian biodata kustom yang aktif */
+  function kolomImport(bio) {
+    bio = bio || ((API.lihatCache && API.lihatCache('adm.member.list', {})) || {}).biodata || [];
+    var dasar = [['Nama', true, 'Nama lengkap member', 'Hj. Contoh Nama'], ['No_WhatsApp', true, 'Nomor WA aktif, mis. 081234567890', '081234567890'],
+      ['No_Member', false, 'Nomor member sendiri (kosong = otomatis SHB-xxxx)', 'IBD-2026-001'], ['Kota', false, 'Domisili', 'Jember'], ['Email', false, 'Alamat email', 'contoh@email.com']];
+    var kustom = bio.filter(function (c) { return !c.bawaan && c.aktif; }).map(function (c) {
+      return [c.label, false, 'Biodata: ' + c.tipe + (c.opsi && c.opsi.length ? ' (' + c.opsi.join(' / ') + ')' : ''), c.tipe === 'pilihan' && c.opsi.length ? c.opsi[0] : c.tipe === 'tanggal' ? '1990-01-31' : c.tipe === 'angka' ? '1' : ''];
+    });
+    return dasar.concat(kustom).concat([['Saldo_Awal', false, 'Poin awal (bila "Impor saldo poin awal" aktif)', '0'], ['Status', false, 'Aktif / Nonaktif (kosong = Aktif)', 'Aktif'], ['Catatan', false, 'Catatan admin', '']]);
+  }
   function bacaCSV(teks) {
     var baris = [], sel = '', row = [], q = false;
     for (var i = 0; i < teks.length; i++) {
@@ -23,8 +33,9 @@
   }
 
   /* =================== CRM KONTAK =================== */
-  MR.Router.daftar('crm', {
-    judul: 'CRM Kontak', kerangka: 'tabel',
+  /* Tab "Kontak & CRM" di halaman Kelola Member (rute & tab: admin-member.js) */
+  ADM.halKontak = ({
+    judul: 'Kelola Member', kerangka: 'tabel',
     render: function (ctx) {
       var st = ctx.st; st.hal = st.hal || 1; st.pilih = st.pilih || {};
       var f = { cari: st.cari || '', segmen: st.segmen || '', statusWA: st.statusWA || '', emailValid: st.emailValid || '', optOut: st.optOut || '', duplikat: !!st.duplikat, masalah: !!st.masalah, tag: st.tag || '', hal: st.hal, per: 50 };
@@ -32,8 +43,8 @@
         if (ctx.basi()) return;
         var d = res[0], s = res[1], ids = Object.keys(st.pilih).filter(function (k) { return st.pilih[k]; });
         var kartu = [['Total Kontak', s.total, 'kontak', {}], ['WA Terverifikasi', s.terdaftar, 'cek-bulat', { statusWA: 'Terdaftar' }], ['Email Valid', s.emailValid, 'pesan', { emailValid: 'YA' }], ['Belum Dicek WA', s.belumCek, 'pindai', { statusWA: 'belum' }], ['Opt-out', s.optOut, 'larang', { optOut: 'YA' }], ['Duplikat', s.duplikat, 'salin', { duplikat: true }]];
-        ctx.el.innerHTML = ADM.kepala('Konten & Member', 'CRM Kontak', 'Satu layar memantau seluruh kontak (Nama · Email · WhatsApp): kualitas data, status WA, riwayat dihubungi, segmentasi — lalu langsung dipakai untuk blast.' + (d.syncTerakhir ? ' <small class="redup">Sinkron terakhir ' + e(F.tglJam(d.syncTerakhir)) + '</small>' : ''),
-          '<button type="button" class="btn" data-a="sync">' + ik('segar') + 'Sinkron Sekarang</button><button type="button" class="btn" data-a="import">' + ik('upload') + 'Import CSV</button><button type="button" class="btn" data-a="dup">' + ik('salin') + 'Periksa Duplikat</button>' + (ADM.me && ADM.me.super ? '<button type="button" class="btn" data-a="eksporCrm">' + ik('unduh') + 'Ekspor</button>' : '')) +
+        ctx.el.innerHTML = ADM.kepala('Konten & Member', 'Kelola Member', 'Buku kontak untuk WhatsApp & email: semua member (tersinkron otomatis) ditambah kontak di luar member seperti calon jamaah & prospek. Tag, opt-out, riwayat dihubungi, lalu dipakai untuk blast.' + (d.syncTerakhir ? ' <small class="redup">Sinkron terakhir ' + e(F.tglJam(d.syncTerakhir)) + '</small>' : ''),
+          '<button type="button" class="btn" data-a="sync">' + ik('segar') + 'Sinkron Sekarang</button><button type="button" class="btn" data-a="import">' + ik('upload') + 'Import Kontak CSV</button><button type="button" class="btn" data-a="dup">' + ik('salin') + 'Periksa Duplikat</button>' + (ADM.me && ADM.me.super ? '<button type="button" class="btn" data-a="eksporCrm">' + ik('unduh') + 'Ekspor</button>' : '')) + (ctx.tab || '') +
           '<div class="grid kpi-baris" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px">' + kartu.map(function (k, i) {
             return '<button type="button" class="kartu kpi klik masuk-' + Math.min(4, i + 1) + '" data-a="kpi" data-i="' + i + '" style="text-align:left;font:inherit;color:inherit;cursor:pointer"><div class="atas"><span class="label-kecil">' + k[0] + '</span><span class="ikon">' + ik(k[2]) + '</span></div><div class="nilai">' + F.angka(k[1]) + '</div></button>'; }).join('') + '</div>' +
           '<div class="chips bungkus" style="margin-bottom:12px"><button type="button" data-a="seg" data-s="" class="' + (!st.segmen ? 'aktif' : '') + '">Semua <span class="n">' + s.total + '</span></button>' + Object.keys(d.facet.segmen).map(function (k) { return '<button type="button" data-a="seg" data-s="' + e(k) + '" class="' + (st.segmen === k ? 'aktif' : '') + '">' + e(k) + ' <span class="n">' + d.facet.segmen[k] + '</span></button>'; }).join('') +
@@ -419,8 +430,8 @@
           '<section class="kartu pad masuk-4"><h2 class="h-sek">' + ik('piala') + ' Leaderboard Publik</h2>' +
           '<label class="baris-pengaturan"><span><b>Samarkan nama</b><small>"Ahmad Hidayat" tampil "Ahmad H.". Nomor WA &amp; email tidak pernah tampil publik.</small></span>' + ADM.saklar('LB_SAMARKAN_NAMA', ya('LB_SAMARKAN_NAMA')) + '</label>' +
           '<label class="baris-pengaturan"><span><b>Tampilkan kota</b><small>Domisili di bawah nama.</small></span>' + ADM.saklar('LB_TAMPIL_KOTA', ya('LB_TAMPIL_KOTA')) + '</label>' +
-          '<div class="form" style="margin-top:8px">' + ADM.fld('Jumlah baris', ADM.inp('LB_JUMLAH', s.LB_JUMLAH, 'type="number" min="3"'), 'LB_JUMLAH', 'l2') + ADM.fld('Periode default', ADM.sel('LB_PERIODE_DEFAULT', [['semua', 'Semua waktu'], ['bulan', 'Bulan ini'], ['minggu', 'Minggu ini']], s.LB_PERIODE_DEFAULT), 'LB_PERIODE_DEFAULT', 'l4') +
-          ADM.fld('Tier Gold mulai (poin)', ADM.inp('TIER_GOLD', s.TIER_GOLD, 'type="number"'), 'TIER_GOLD', 'l3') + ADM.fld('Tier Platinum mulai (poin)', ADM.inp('TIER_PLATINUM', s.TIER_PLATINUM, 'type="number"'), 'TIER_PLATINUM', 'l3') +
+          '<div class="form" style="margin-top:8px">' + ADM.fld('Jumlah baris', ADM.inp('LB_JUMLAH', s.LB_JUMLAH, 'type="number" min="3"'), 'LB_JUMLAH', 'l2') + ADM.fld('Periode default', ADM.sel('LB_PERIODE_DEFAULT', [['semua', 'Periode berjalan'], ['bulan', 'Bulan ini'], ['minggu', 'Minggu ini']], s.LB_PERIODE_DEFAULT), 'LB_PERIODE_DEFAULT', 'l4') +
+          '<div class="fld"><a class="info-tautan" href="#/tier">' + ik('medali') + '<span><b>Tier Syiar & Periode</b><small>Nama tier, batas poin, warna, dan periode poin diatur di menu Tier & Periode Syiar.</small></span>' + ik('panah-kanan', 'kecil') + '</a></div>' +
           ADM.fld('Catatan di atas daftar', ADM.area('LB_INFO', s.LB_INFO, 'rows="2"'), 'LB_INFO') + ADM.fld('Kutipan penutup', ADM.area('KUTIPAN', s.KUTIPAN, 'rows="2"'), 'KUTIPAN') + '</div></section></form>' +
           /* ---- pratinjau langsung ---- */
           '<aside class="tampil-prev"><div class="tp-kepala"><span class="label-kecil">' + ik('mata', 'kecil') + ' Pratinjau langsung</span><span class="chip ok" id="tp-live">● Live</span></div>' +
@@ -572,19 +583,23 @@
   });
 
   /* =================== IMPORT DATA (migrasi aman diulang) =================== */
-  MR.Router.daftar('import', {
-    judul: 'Import Data', kerangka: 'tabel',
+  /* Tab "Import CSV" di halaman Kelola Member (khusus Superadmin; rute & tab: admin-member.js) */
+  ADM.halImport = ({
+    judul: 'Kelola Member', kerangka: 'tabel',
     render: function (ctx) {
       var st = ctx.st; st.sumber = st.sumber || 'csv';
-      ctx.el.innerHTML = ADM.kepala('Pengaturan', 'Import Data Member', 'Pindahkan data member (dan saldo poin awal) dari CSV atau spreadsheet lain. Sumber hanya dibaca, kolom dikenali dari nama header, dan aman dijalankan ulang tanpa data ganda.') +
+      ctx.el.innerHTML = ADM.kepala('Konten & Member', 'Kelola Member', 'Isi data member massal: unduh template CSV, isi di Excel / Google Sheets, lalu unggah di sini. Kolom dikenali dari nama header, aman dijalankan ulang tanpa data ganda.',
+        '<button type="button" class="btn" data-a="template">' + ik('unduh') + 'Unduh Template CSV</button>') + (ctx.tab || '') +
         '<div class="grid g-2-1" style="align-items:start"><section class="kartu pad masuk"><div class="tab-hitung" style="display:inline-flex;margin-bottom:14px"><button type="button" data-a="sumber" data-s="csv" class="' + (st.sumber === 'csv' ? 'aktif' : '') + '">' + ik('sheet') + 'File CSV</button><button type="button" data-a="sumber" data-s="sheet" class="' + (st.sumber === 'sheet' ? 'aktif' : '') + '">' + ik('database') + 'Spreadsheet Lain</button></div>' +
-        '<form class="form" id="form-imp" onsubmit="return false">' + (st.sumber === 'csv' ? '<div class="fld"><label class="kartu pad" style="display:block;border:2px dashed var(--garis-emas-kuat);text-align:center;cursor:pointer">' + ik('upload', 'besar') + '<b style="display:block;margin-top:8px">' + (st.rows ? st.rows.length + ' baris terbaca dari ' + e(st.namaFile) : 'Pilih file CSV') + '</b><small class="redup">Header: Nama, No_WhatsApp, Email, Kota, Saldo_Awal (nama kolom fleksibel)</small><input type="file" accept=".csv,text/csv" id="csv-imp" hidden></label></div>'
+        '<form class="form" id="form-imp" onsubmit="return false">' + (st.sumber === 'csv' ? '<div class="fld"><label class="kartu pad" style="display:block;border:2px dashed var(--garis-emas-kuat);text-align:center;cursor:pointer">' + ik('upload', 'besar') + '<b style="display:block;margin-top:8px">' + (st.rows ? st.rows.length + ' baris terbaca dari ' + e(st.namaFile) : 'Pilih file CSV') + '</b><small class="redup">Gunakan template CSV · judul kolom dikenali otomatis</small><input type="file" accept=".csv,text/csv" id="csv-imp" hidden></label></div>'
           : ADM.fld('URL / ID spreadsheet sumber (akun Google yang sama)', ADM.inp('url', st.url || '', 'placeholder="https://docs.google.com/spreadsheets/d/…"'), 'url', 'l4', 'Hanya dibaca — tidak pernah ditulis.') + ADM.fld('Nama sheet', ADM.inp('sheet', st.sheet || '', 'placeholder="Kosong = sheet pertama"'), 'sheet', 'l2')) +
         '<div class="fld"><label class="baris-pengaturan" style="padding:0"><span><b>Impor saldo poin awal</b><small>Kolom Saldo/Poin menjadi penyesuaian "Saldo Awal" (sekali per member, tidak dobel bila diulang).</small></span>' + ADM.saklar('saldoAwal', st.saldoAwal !== false) + '</label></div>' +
         '<div class="fld"><label class="baris-pengaturan" style="padding:0"><span><b>Perbarui data yang sudah ada</b><small>Nama/email/kota member yang nomornya sudah terdaftar ikut diperbarui.</small></span>' + ADM.saklar('timpa', !!st.timpa) + '</label></div>' +
-        '<div class="fld" style="flex-direction:row;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-a="pindai">' + ik('pindai') + 'Pindai (Dry-run)</button><button type="button" class="btn hitam" data-a="jalan">' + ik('upload') + 'Jalankan Import</button><button type="button" class="btn hantu" data-a="template">' + ik('unduh') + 'Template CSV</button></div></form>' +
+        '<div class="fld" style="flex-direction:row;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-a="pindai">' + ik('pindai') + 'Pindai (Dry-run)</button><button type="button" class="btn hitam" data-a="jalan">' + ik('upload') + 'Jalankan Import</button></div></form>' +
         '<div id="hasil-imp" style="margin-top:14px">' + (st.hasil ? hasilImport(st.hasil) : '') + '</div></section>' +
-        '<section class="kartu pad masuk-2"><h3>' + ik('info') + ' Langkah migrasi aman</h3><ol class="redup" style="font-size:13px;line-height:1.75;padding-left:18px;margin-top:8px"><li>Klik <b>Pindai</b> — lihat jumlah ditambah / diperbarui / dilewati. Belum ada yang ditulis.</li><li>Periksa peringatan (nomor tidak valid / ganda).</li><li>Klik <b>Jalankan Import</b>.</li><li>Tepat sebelum pindah penuh, jalankan sekali lagi untuk menangkap data terbaru (delta).</li><li>Kirim Magic Link ke member baru dari menu Kelola Member.</li></ol></section></div>';
+        '<section class="kartu pad masuk-2"><h3>' + ik('info') + ' Cara isi data massal</h3><ol class="redup langkah-imp"><li>Klik <b>Unduh Template CSV</b>.</li><li>Buka di Excel / Google Sheets. <b>Satu baris = satu member.</b> Jangan ubah baris judul.</li><li>Simpan sebagai <b>CSV</b> (Excel: <i>File → Save As → CSV UTF-8</i>; Google Sheets: <i>File → Download → .csv</i>).</li><li>Pilih file di sini → <b>Pindai</b> untuk melihat hasilnya dulu (belum ada yang ditulis).</li><li>Periksa peringatan, lalu <b>Jalankan Import</b>. Kirim Magic Link ke member baru dari tab Member.</li></ol>' +
+          '<h3 style="margin-top:14px">' + ik('daftar') + ' Kolom yang dikenali</h3><div class="kolom-imp">' + kolomImport().map(function (k) { return '<span class="chip ' + (k[1] ? 'emas' : 'biasa') + '" title="' + e(k[2]) + '">' + e(k[0]) + (k[1] ? ' *' : '') + '</span>'; }).join('') + '</div>' +
+          '<p class="redup" style="font-size:12px;margin-top:8px">* wajib. No_WhatsApp dipakai sebagai kunci: nomor yang sudah terdaftar tidak dibuat dobel (diperbarui bila "Perbarui data yang sudah ada" aktif). Kolom biodata mengikuti <b>Atur Isian Biodata</b>.</p></section></div>';
       var f = qs('#form-imp', ctx.el), inpCsv = qs('#csv-imp', ctx.el);
       if (inpCsv) inpCsv.onchange = function () { var fl = this.files[0]; if (!fl) return; var rd = new FileReader(); rd.onload = function () { st.rows = bacaCSV(rd.result); st.namaFile = fl.name; st.hasil = null; MR.Router.tampilkan({ diam: true }); }; rd.readAsText(fl); };
       function jalan(btn, dry) {
@@ -597,7 +612,13 @@
       ctx.aksi({
         sumber: function (t) { st.sumber = t.dataset.s; st.hasil = null; MR.Router.tampilkan({ diam: true }); },
         pindai: function (t) { jalan(t, true); }, jalan: function (t) { jalan(t, false); },
-        template: function () { ADM.unduh('template_import_member.csv', '﻿Nama,No_WhatsApp,Email,Kota,Saldo_Awal\r\nHj. Contoh Nama,081234567890,contoh@example.com,Jember,12\r\n'); }
+        template: function (t) {
+          MR.UI.kerja(t, function () { return API.Q('adm.member.list', {}, { segar: 60000 }); }).then(function (d) {
+            var kol = kolomImport(d.biodata), sel = function (v) { v = String(v == null ? '' : v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+            ADM.unduh('template_import_member.csv', '\ufeff' + kol.map(function (k) { return sel(k[0]); }).join(',') + '\r\n' + kol.map(function (k) { return sel(k[3]); }).join(',') + '\r\n');
+            MR.UI.toast('Template diunduh. Hapus baris contoh sebelum diisi.', 'ok');
+          }).catch(function () { });
+        }
       });
       return Promise.resolve();
     }

@@ -10,8 +10,32 @@
   var BOOT = null;                       // data member.boot terakhir
 
   /* ---------------- potongan tampilan ---------------- */
+  /** Penjelasan Saldo vs Total: rumus hanya ditampilkan bila memang berlaku (periode bisa membuatnya berbeda) */
+  function jelasSaldo(saldo, total, ditukar) {
+    var per = R.teksPeriode();
+    if (ditukar && saldo === total - ditukar) return '<b>Saldo Aktif ' + F.angka(saldo) + '</b> = Total Poin Syiar ' + F.angka(total) + ' − sudah ditukar ' + F.angka(ditukar) + '. Menukar hadiah tidak menurunkan peringkat.';
+    return '<b>Saldo Aktif</b> dipakai untuk tukar hadiah. <b>Total Poin Syiar</b>' + (per ? ' (' + e(per) + ')' : '') + ' menentukan tier & peringkat. Menukar hadiah tidak menurunkan peringkat.';
+  }
+  /** Baris kecil progres tier di ringkasan Tugas */
+  function progresMini(me) {
+    var ti = me && me.tierInfo; if (!ti || !ti.berikut) return '';
+    return '<div class="tier-mini"><div class="tm-bar"><i style="width:' + ti.persen + '%;background:' + e(ti.berikut.warna) + '"></i></div><small><b>' + F.angka(ti.berikut.kurang) + ' poin</b> lagi menuju ' + e(ti.berikut.nama) + '</small></div>';
+  }
+  /** Kartu Tier Syiar di Profil: tier sekarang, keuntungan, progres & tangga tier */
+  function kartuTier(me) {
+    var ti = me && me.tierInfo; if (!ti) return '';
+    var semua = R.daftarTier();
+    return '<section class="k kartu-tier masuk-2"><div class="k-judul"><h2 class="tumbuh">' + ik('medali') + 'Tier Syiar</h2>' + (R.teksPeriode() ? '<small class="redup">' + e(R.teksPeriode()) + '</small>' : '') + '</div>' +
+      '<div class="kt-atas">' + R.tierBadge(ti.nama) + (ti.ket ? '<p>' + e(ti.ket) + '</p>' : '') + '</div>' +
+      (ti.berikut ? '<div class="kt-progres"><div class="tm-bar"><i style="width:' + ti.persen + '%;background:' + e(ti.berikut.warna) + '"></i></div><small><b>' + F.angka(ti.berikut.kurang) + ' poin lagi</b> menuju ' + e(ti.berikut.nama) + '</small></div>'
+        : '<p class="kt-puncak">' + ik('mahkota', 'kecil') + ' Anda di tier tertinggi. Pertahankan!</p>') +
+      '<ul class="kt-tangga">' + semua.map(function (t) {
+        return '<li class="' + (t.nama === ti.nama ? 'aktif' : '') + '"><i style="background:' + e(t.warna) + '"></i><span>' + e(t.nama) + (t.ket && t.nama !== ti.nama ? '<small>' + e(t.ket) + '</small>' : '') + '</span><b>' + (t.min ? '≥ ' + F.angka(t.min) + ' poin' : 'mulai') + '</b></li>';
+      }).join('') + '</ul></section>';
+  }
   function avatar(inisial, kelas, tier) {
-    return '<span class="avatar ' + (kelas || '') + '">' + e(inisial || '?') + (tier ? '<span class="tier-dot" title="' + e(tier) + '">' + ik('bintang') + '</span>' : '') + '</span>';
+    var t = tier ? R.cariTier(tier) : null;
+    return '<span class="avatar ' + (kelas || '') + '">' + e(inisial || '?') + (t ? '<span class="tier-dot" title="Tier ' + e(t.nama) + '" style="background:' + e(t.warna) + ';color:' + R.teksDi(t.warna) + '">' + ik(t.ikon || 'bintang') + '</span>' : '') + '</span>';
   }
   function chipStatus(st) {
     var p = { Menunggu: ['menunggu', 'pasir'], Disetujui: ['disetujui', 'cek'], Ditolak: ['ditolak', 'x'], Diproses: ['diproses', ''], Selesai: ['selesai', 'cek'], Dibatalkan: ['dibatalkan', 'x'] }[st] || ['', ''];
@@ -106,10 +130,10 @@
       '<p class="catatan">' + ik(t.kurang ? 'kilau' : 'hadiah') + '<span>' + (t.kurang ? 'Kurang <b>' + t.postingan + ' postingan</b> lagi (' + t.kurang + ' poin) untuk klaim ' + e(t.nama) + '!' : '<b>' + t.siapKlaim + ' hadiah siap diklaim!</b> Tukarkan sekarang di Katalog Hadiah.') + '</span></p></div>';
     return '<section class="k profil-k masuk" aria-label="Ringkasan member"><div class="sapa">' + avatar(me.inisial, 'emas', me.tier) +
       '<div class="tumbuh"><h2>Halo, ' + e(String(me.nama).split(' ').filter(function (w) { return !/^(H|Hj|Ust|M)\.?$/i.test(w); })[0] || me.nama) + ' <span aria-hidden="true">👋</span></h2>' +
-      '<button type="button" class="ganti" data-a="ganti">Bukan Anda? Ganti Akun ' + ik('panah-kanan', 'kecil') + '</button></div><span class="tier ' + e(me.tier) + '">' + ik('medali', 'kecil') + e(me.tier) + '</span></div>' +
+      '<button type="button" class="ganti" data-a="ganti">Bukan Anda? Ganti Akun ' + ik('panah-kanan', 'kecil') + '</button></div>' + R.tierBadge(me.tier) + '</div>' + progresMini(me) +
       '<div class="statistik"><div class="stat"><span class="label-kecil">' + ik('koin') + 'Saldo Poin Aktif</span><div class="nilai"><span class="besar angka">' + R.Odo.html(p.saldo) + '</span><small>Poin</small></div><span class="ket">Bisa ditukar hadiah</span></div>' +
       '<div class="stat emas"><span class="label-kecil">' + ik('piala') + 'Total Poin Syiar</span><div class="nilai"><span class="besar angka" aria-label="' + p.total + ' Poin">' + F.angka(p.total) + '</span><small>Poin</small></div><span class="ket">Peringkat <b>#' + (b.rank.posisi || '-') + '</b> dari ' + F.angka(b.rank.dari) + '</span></div></div>' +
-      '<p class="poin-jelas">' + ik('info') + '<span>' + (p.ditukar ? '<b>Saldo Aktif ' + F.angka(p.saldo) + '</b> = Total Poin Syiar ' + F.angka(p.total) + ' − sudah ditukar ' + F.angka(p.ditukar) + '. ' : '<b>Saldo Aktif</b> dipakai untuk tukar hadiah, <b>Total Poin Syiar</b> menentukan peringkat. ') + 'Menukar hadiah tidak menurunkan peringkat.</span></p>' +
+      '<p class="poin-jelas">' + ik('info') + '<span>' + jelasSaldo(p.saldo, p.total, p.ditukar) + '</span></p>' +
       tgt + '<div class="dua-tombol"><a class="btn" href="#/riwayat">' + ik('buku') + 'Buku Kas Poin</a><a class="btn" href="#/reward">' + ik('hadiah') + 'Katalog Hadiah</a></div></section>';
   }
   function statusHtml(m) {
@@ -434,7 +458,7 @@
         var kosong = '<div class="lb-kosong"><span class="bulat">' + ik(per === 'minggu' ? 'api' : per === 'bulan' ? 'kalender' : 'piala') + '</span>' +
           '<h3>Belum ada Poin Syiar ' + (namaPer || 'yang tercatat') + '</h3>' +
           '<p>' + (per === 'semua' ? 'Peringkat muncul setelah laporan pertama disetujui admin.' : 'Dihitung dari laporan yang disetujui sejak ' + e(F.tgl(awalPeriode(per))) + '. Lapor Reels hari ini dan jadilah yang pertama naik podium!') + '</p>' +
-          (per !== 'semua' ? '<button type="button" class="btn emas kecil" data-a="periode" data-p="semua">' + ik('mahkota') + 'Lihat Semua Waktu</button>' : '') + '</div>';
+          (per !== 'semua' ? '<button type="button" class="btn emas kecil" data-a="periode" data-p="semua">' + ik('mahkota') + 'Lihat Periode Ini</button>' : '') + '</div>';
         var saya = rows.filter(function (r) { return r.k === k; })[0];
         var daftar = sisa.slice(0, batas).map(function (r, i) {
           return '<div class="lb-baris' + (r.k === k ? ' saya' : '') + '" id="lb-' + e(r.k) + '" style="animation-delay:' + Math.min(i, 10) * 35 + 'ms"><span class="r">' + r.rank + '</span>' + avatar(r.inisial, r.k === k ? 'emas' : 'terang') +
@@ -443,11 +467,12 @@
         var tombol = sisa.length > 7 ? (ctx.st.semua
           ? '<button type="button" class="btn lebar hantu" data-a="ringkas" style="margin-top:6px">Ringkas ke 10 Besar ' + ik('atas') + '</button>'
           : '<button type="button" class="btn lebar hantu" data-a="semua" style="margin-top:6px">Tampilkan Semua (' + F.angka(rows.length) + ' Peringkat) ' + ik('bawah') + '</button>') : '';
-        var info = per === 'semua' ? (lb.info || 'Peringkat memakai Total Poin Syiar sepanjang masa. Menukar hadiah tidak menurunkan peringkat Anda.')
+        var info = per === 'semua' ? (lb.info || 'Peringkat memakai Total Poin Syiar periode berjalan. Menukar hadiah tidak menurunkan peringkat Anda.')
           : 'Menampilkan Poin Syiar yang diperoleh ' + namaPer + ' (sejak ' + F.tgl(awalPeriode(per)) + ').';
         ctx.el.innerHTML = '<div class="lb-wadah"><section class="hero-hitam lb-hero-k" style="padding:18px 14px 0">' +
-          '<div class="lb-filter"><div class="chips" role="tablist" aria-label="Periode peringkat">' + [['semua', 'Semua Waktu', 'mahkota'], ['bulan', 'Bulan Ini', 'kalender'], ['minggu', 'Minggu Ini', 'api']].map(function (x) {
-            return '<button type="button" role="tab" aria-selected="' + (per === x[0]) + '" data-a="periode" data-p="' + x[0] + '" class="' + (per === x[0] ? 'aktif' : '') + '">' + ik(x[2]) + x[1] + '</button>'; }).join('') + '</div></div>' +
+          '<div class="lb-filter"><div class="chips" role="tablist" aria-label="Periode peringkat">' + [['semua', 'Periode Ini', 'mahkota'], ['bulan', 'Bulan Ini', 'kalender'], ['minggu', 'Minggu Ini', 'api']].map(function (x) {
+            return '<button type="button" role="tab" aria-selected="' + (per === x[0]) + '" data-a="periode" data-p="' + x[0] + '" class="' + (per === x[0] ? 'aktif' : '') + '">' + ik(x[2]) + x[1] + '</button>'; }).join('') + '</div>' +
+            (R.teksPeriode() ? '<span class="lb-periode">' + ik('kalender', 'kecil') + e(R.teksPeriode()) + '</span>' : '') + '</div>' +
           (top.length ? podium : kosong) + '</section>' +
           '<div class="lb-info">' + ik('info') + '<span>' + e(info) + '</span></div>' +
           (rows.length ? '<div class="lb-legenda"><span>' + ik('piala') + 'Peringkat = Total Poin Syiar</span><span>' + ik('koin') + 'Tukar hadiah = Saldo Poin Aktif</span></div>' : '') +
@@ -495,7 +520,7 @@
         if (ctx.basi()) return;
         var fl = ctx.st.filter || 'semua', siap = d.rewards.filter(function (r) { return r.bisa; }), kunci = d.rewards.filter(function (r) { return !r.bisa; });
         var tampil = fl === 'siap' ? siap : fl === 'kunci' ? kunci : d.rewards;
-        ctx.el.innerHTML = '<section class="hero-hitam saldo-hero masuk"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="label-kecil" style="color:var(--emas-terang)">Saldo Poin Aktif · untuk tukar hadiah</span><span class="tier ' + e(d.tier) + '">' + ik('medali', 'kecil') + 'Tier ' + e(d.tier) + '</span></div>' +
+        ctx.el.innerHTML = '<section class="hero-hitam saldo-hero masuk"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="label-kecil" style="color:var(--emas-terang)">Saldo Poin Aktif · untuk tukar hadiah</span>' + R.tierBadge(d.tier) + '</div>' +
           '<div class="nilai"><span class="besar angka emas-padat">' + R.Odo.html(d.saldo) + '</span><span style="font-weight:700;color:rgba(244,239,230,.8)">Poin</span></div>' +
           '<span class="poin-total">' + ik('piala', 'kecil') + 'Total Poin Syiar <b>' + F.angka(d.total) + '</b> · Peringkat #' + (d.rank || '-') + '</span>' +
           '<p class="catat">' + ik('perisai') + 'Menukar hadiah memakai Saldo Aktif. Total Poin Syiar &amp; peringkat Anda tidak berkurang.</p></section>' +
@@ -576,9 +601,9 @@
         ctx.el.innerHTML = '<section class="hero-hitam saldo-hero masuk"><div style="display:flex;align-items:center;justify-content:space-between"><span class="label-kecil" style="color:var(--emas-terang)">' + ik('koin', 'kecil') + ' Saldo Poin Aktif</span><span class="chip" style="background:rgba(255,255,255,.1);color:#fff">' + ik('perisai') + 'Terverifikasi</span></div>' +
           '<div class="nilai"><span class="besar angka emas-padat">' + R.Odo.html(d.saldo) + '</span><span style="font-weight:700;color:rgba(244,239,230,.8)">Poin</span></div>' +
           '<p class="catat" style="justify-content:space-between">' + '<span>' + ik('hadiah') + ' Siap ditukarkan dengan hadiah eksklusif</span><a href="#/reward" style="color:var(--emas-terang);font-weight:800">Tukar →</a></p></section>' +
-          '<div class="dua-stat"><div class="k"><span class="label-kecil">Total Poin Syiar</span><div class="besar">' + F.angka(d.total) + '</div><small>Akumulasi, menentukan peringkat</small></div>' +
+          '<div class="dua-stat"><div class="k"><span class="label-kecil">Total Poin Syiar</span><div class="besar">' + F.angka(d.total) + '</div><small>' + e(R.teksPeriode() || 'Akumulasi') + ' · menentukan tier & peringkat</small></div>' +
           '<div class="k"><span class="label-kecil">Sudah Ditukar</span><div class="besar">' + F.angka(d.ditukar) + '</div><small>' + d.klaimSukses + '× klaim reward sukses</small></div></div>' +
-          '<p class="poin-jelas">' + ik('info') + '<span><b>Saldo Aktif ' + F.angka(d.saldo) + '</b> = Total Poin Syiar ' + F.angka(d.total) + ' − Sudah Ditukar ' + F.angka(d.ditukar) + '. Peringkat tidak berkurang saat menukar hadiah.</span></p>' +
+          '<p class="poin-jelas">' + ik('info') + '<span>' + jelasSaldo(d.saldo, d.total, d.ditukar) + '</span></p>' +
           '<div class="audit-k"><span class="bulat">' + ik('perisai') + '</span><div><b style="color:var(--tinta)">Audit Real-Time Sheets</b><br>Setiap laporan disetujui, event promo, bonus admin, dan klaim hadiah tercatat permanen dengan kode referensi.</div></div>' +
           '<div class="seg" style="margin-top:16px" id="seg-kas"><span class="pil"></span><button type="button" data-a="tab" data-t="kas" class="' + (tab === 'kas' ? 'aktif' : '') + '">' + ik('buku') + 'Buku Kas</button><button type="button" data-a="tab" data-t="lap" class="' + (tab === 'lap' ? 'aktif' : '') + '">' + ik('kamera') + 'Laporan Saya (' + d.laporan.length + ')</button></div>' +
           (tab === 'kas' ? '<div class="chips" style="margin-top:12px">' + [['semua', 'Semua', d.entri.length], ['masuk', 'Masuk (+)', masuk.length], ['keluar', 'Keluar (−)', keluar.length]].map(function (x) {
@@ -621,7 +646,8 @@
         BOOT = b; var me = b.me, mode = R.Tema.mode(), anim = D.documentElement.dataset.animasi || 'normal';
         var wa = b.app && b.app.ADMIN_WA ? 'https://wa.me/62' + String(b.app.ADMIN_WA).replace(/^0/, '') + '?text=' + encodeURIComponent('Assalamu\'alaikum Admin SHAHIB, saya ' + me.nama + ' (' + me.id + ') ingin bertanya tentang Reward Reels.') : '';
         ctx.el.innerHTML = '<div class="dua-kolom"><div class="tumpuk-k"><section class="k profil-hero masuk">' + avatar(me.inisial, 'emas', me.tier) + '<h2>' + e(me.nama) + '</h2>' +
-          '<p class="redup" style="font-size:13px;margin-top:4px">' + e(me.no || me.id) + ' · Travelpreneur SHAHIB</p><div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><span class="tier ' + e(me.tier) + '">' + ik('medali', 'kecil') + e(me.tier) + '</span><span class="chip emas">#' + (b.rank.posisi || '-') + ' Peringkat</span></div></section>' +
+          '<p class="redup" style="font-size:13px;margin-top:4px">' + e(me.no || me.id) + ' · Travelpreneur SHAHIB</p><div style="display:flex;gap:8px;justify-content:center;margin-top:12px">' + R.tierBadge(me.tier) + '<span class="chip emas">#' + (b.rank.posisi || '-') + ' Peringkat</span></div></section>' +
+          kartuTier(me) +
           '<section class="k masuk-2"><div class="info-baris">' + ik('lencana') + '<div class="tumbuh"><small>No. Member</small><b class="angka">' + e(me.no || me.id) + '</b></div></div>' +
           '<div class="info-baris">' + ik('telepon') + '<div class="tumbuh"><small>WhatsApp terdaftar</small><b class="angka">' + e(me.wa) + '</b></div></div>' +
           '<div class="info-baris">' + ik('kalender') + '<div class="tumbuh"><small>Bergabung</small><b>' + e(F.tgl(me.gabung)) + '</b></div></div>' +

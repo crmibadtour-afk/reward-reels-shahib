@@ -607,3 +607,21 @@ body.ada-lapis .fab { transform: translateY(140%); opacity: 0; }
 @media (min-width: 900px) { .scene-syiar { margin-top: 40px; } .sc-kepala h2 { font-size: 24px; } }
 /* navigasi bawah: 6 menu */
 @media (max-width: 380px) { .bawah-nav a { font-size: 9.5px; } .bawah-nav a .ik { width: 20px; height: 20px; } }
+
+/* ---- Tier Syiar & periode di portal (v1.3.0) ---- */
+.tier-mini { margin: 10px 2px 2px; }
+.tm-bar { height: 6px; border-radius: 4px; background: rgba(127, 127, 127, .18); overflow: hidden; }
+.tm-bar i { display: block; height: 100%; border-radius: 4px; transition: width .8s var(--kurva); }
+.tier-mini small, .kt-progres small { display: block; font-size: 12px; color: var(--redup); margin-top: 6px; }
+.kartu-tier .kt-atas { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
+.kartu-tier .kt-atas .tier { height: 28px; padding: 0 12px; font-size: 12.5px; }
+.kartu-tier .kt-atas p { font-size: 13px; color: var(--tinta-2); margin: 0; flex: 1 1 180px; }
+.kt-puncak { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--merek-tua); margin: 0 0 4px; }
+.kt-tangga { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 4px; }
+.kt-tangga li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; font-size: 13px; }
+.kt-tangga li.aktif { background: var(--isian); font-weight: 700; }
+.kt-tangga i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.kt-tangga span { flex: 1; } .kt-tangga small { display: block; font-weight: 400; color: var(--redup); font-size: 11.5px; }
+.kt-tangga b { font-size: 12px; color: var(--redup); font-variant-numeric: tabular-nums; }
+.lb-periode { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .82); font-size: 12px; }
+.lb-filter { display: flex; flex-direction: column; align-items: center; }

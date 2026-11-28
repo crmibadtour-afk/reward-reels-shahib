@@ -1,6 +1,6 @@
 # Reward Content Reels — SHAHIB IbadTour
 
-Portal member, leaderboard, dan Admin Console untuk program **syiar Reels** SHAHIB IbadTour (v1.2.1). Member mengunduh materi video harian, memposting di WA Story, lalu melapor dengan screenshot. Admin memverifikasi laporan dan poin terkumpul otomatis. Poin bisa ditukar hadiah lewat WhatsApp.
+Portal member, leaderboard, dan Admin Console untuk program **syiar Reels** SHAHIB IbadTour (v1.3.0). Member mengunduh materi video harian, memposting di WA Story, lalu melapor dengan screenshot. Admin memverifikasi laporan dan poin terkumpul otomatis. Poin bisa ditukar hadiah lewat WhatsApp.
 
 - **Portal Member**: `index.html`. Mobile-first (360–420 px) sampai desktop, bisa dipasang sebagai aplikasi (PWA).
 - **Admin Console**: `admin.html`.
@@ -30,7 +30,9 @@ Portal member, leaderboard, dan Admin Console untuk program **syiar Reels** SHAH
 - Materi Video Reels (thumbnail otomatis dari video / pilih frame / unggah), Tugas Tambahan (verifikasi bukti), Kelola Member (No. Member manual, biodata dinamis, poin selamat datang opsional, Magic Link, leaderboard on/off, aksi massal), CRM Kontak (Nama · Email · WA, tag, opt-out, timeline).
 - Aturan Lapor & Waktu, Pusat WhatsApp (Fonnte: notifikasi otomatis, blast, **Pengiriman Aman** dengan jeda & istirahat acak, batas harian, jam kirim, indikator mengetik, pemanasan nomor, variasi kalimat `{a|b}`, deteksi nomor WA, pengingat harian), Tampilan & Klasemen (pratinjau langsung 6 halaman, logo & ikon HP, scene video, gambar latar).
 - Semua kolom gambar: unggah file dengan atur posisi + zoom dan panduan ukuran, tersimpan ke Drive. Kategori poin & hadiah bisa diketik bebas dan dikelola.
-- Ekspor Excel/PDF, Audit Log, Import Data (dry-run, aman diulang), dan Akun Admin (Superadmin/Admin).
+- **Kelola Member** satu menu bertab: Member (tambah/edit/nonaktifkan/hapus permanen), Kontak & CRM, Import CSV (template mengikuti biodata).
+- **Tier & Periode Syiar**: tier dinamis (nama, poin minimal, warna, ikon, keuntungan) dan periode poin (reset per periode + arsip peringkat).
+- Ekspor Excel/PDF, Audit Log, dan Akun Admin (Superadmin/Admin).
 
 ## Struktur
 
@@ -38,7 +40,7 @@ Portal member, leaderboard, dan Admin Console untuk program **syiar Reels** SHAH
 index.html · admin.html · manifest.webmanifest · sw.js
 css/   responsif.css (mesin gerak & layout) · tema.css (hitam-emas) · member.css · admin.css
 js/    config.js (URL /exec) · data.js (cache SWR + batch) · responsif.js (router instan)
-       bantu.js · member.js · admin.js · admin-poin.js · admin-sistem.js · admin-gambar.js · admin-tugas.js · ikon.js (Lucide)
+       bantu.js · member.js · admin.js · admin-poin.js · admin-sistem.js · admin-gambar.js · admin-tugas.js · admin-member.js · admin-tier.js · ikon.js (Lucide)
 assets/ logo, ikon/ (ikon PWA — ganti dengan hasil "Buat ikon dari logo"), gambar demo
 ```
 

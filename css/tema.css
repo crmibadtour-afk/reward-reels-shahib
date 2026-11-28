@@ -237,3 +237,15 @@ h1, h2, h3 { letter-spacing: -.02em; }
 img[data-app="logo"]:not([src]) { visibility: hidden; }
 .merek-belum [data-app="nama"], .merek-belum [data-app="sub"], .merek-belum [data-app="org"] { visibility: hidden; }
 img[data-app="logo"] { transition: opacity .2s var(--kurva, ease); }
+
+/* ---- Tier Syiar dinamis (v1.3.0): warna dari pengaturan admin ----
+   --tw = warna tier, --tw-teks = teks kontras (dihitung di JS). Tampilan lembut di atas kartu,
+   penuh di atas latar gelap (hero hitam). */
+.tier.tier-d { background: var(--tw); color: var(--tw-teks); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); }
+@supports (background: color-mix(in srgb, red 50%, blue)) {
+  .tier.tier-d { background: color-mix(in srgb, var(--tw) 20%, var(--kartu, #fff)); color: color-mix(in srgb, var(--tw) 58%, #111); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tw) 38%, transparent); }
+  :root[data-tema="gelap"] .tier.tier-d { background: color-mix(in srgb, var(--tw) 24%, transparent); color: color-mix(in srgb, var(--tw) 72%, #fff); }
+}
+.hero-hitam .tier.tier-d, :root[data-tema] .hero-hitam .tier.tier-d { background: var(--tw); color: var(--tw-teks); box-shadow: 0 4px 14px -6px var(--tw); }
+.tier.tier-d .ik { width: 12px; height: 12px; }
+.avatar .tier-dot .ik { color: inherit; }

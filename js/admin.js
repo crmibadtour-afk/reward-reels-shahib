@@ -111,11 +111,12 @@
   var MENU = [
     ['Ikhtisar', [['dashboard', 'Dashboard', 'dashboard'], ['verifikasi', 'Verifikasi Cepat', 'pindai', 'menunggu']]],
     ['Verifikasi & Laporan', [['manual', 'Input Laporan Manual', 'papan']]],
-    ['Poin & Reward', [['poin', 'Penyesuaian Poin', 'koin'], ['promo', 'Pengaturan Poin & Promo', 'toa'], ['katalog', 'Katalog Hadiah', 'hadiah'], ['klaim', 'Klaim Reward', 'paket', 'klaim']]],
-    ['Konten & Member', [['materi', 'Materi Video Reels', 'video'], ['tugas', 'Tugas Tambahan', 'bintang', 'tugas'], ['member', 'Kelola Member Syiar', 'users'], ['crm', 'CRM Kontak', 'kontak']]],
-    ['Pengaturan', [['aturan', 'Aturan Lapor & Waktu', 'jam'], ['wa', 'Pusat WhatsApp', 'pesan', 'notifGagal'], ['tampilan', 'Tampilan & Klasemen', 'palet'], ['audit', 'Ekspor & Audit Log', 'audit'], ['import', 'Import Data', 'upload', null, true], ['akun', 'Akun Admin', 'kunci', null, true]]]
+    ['Poin & Reward', [['poin', 'Penyesuaian Poin', 'koin'], ['promo', 'Pengaturan Poin & Promo', 'toa'], ['tier', 'Tier & Periode Syiar', 'medali'], ['katalog', 'Katalog Hadiah', 'hadiah'], ['klaim', 'Klaim Reward', 'paket', 'klaim']]],
+    ['Konten & Member', [['materi', 'Materi Video Reels', 'video'], ['tugas', 'Tugas Tambahan', 'bintang', 'tugas'], ['member', 'Kelola Member', 'users']]],
+    ['Pengaturan', [['aturan', 'Aturan Lapor & Waktu', 'jam'], ['wa', 'Pusat WhatsApp', 'pesan', 'notifGagal'], ['tampilan', 'Tampilan & Klasemen', 'palet'], ['audit', 'Ekspor & Audit Log', 'audit'], ['akun', 'Akun Admin', 'kunci', null, true]]]
   ];
   var JUDUL = {}; MENU.forEach(function (g) { g[1].forEach(function (m) { JUDUL[m[0]] = [g[0], m[1]]; }); });
+  JUDUL.crm = JUDUL.import = JUDUL.member;   // alamat lama → Kelola Member
   function bangunSidebar() {
     qs('#sb-nav').innerHTML = MENU.map(function (g) {
       var item = g[1].filter(function (m) { return !m[4] || (ADM.me && ADM.me.super); });
@@ -202,7 +203,7 @@
     if (!API.siap()) { tampilShell(false); qs('#login').innerHTML = '<div class="belum-siap kartu pad" style="max-width:560px;margin:60px auto">' + MR.UI.kosong('Admin Console belum terhubung ke server', 'Isi GAS_URL di js/config.js dengan URL /exec Web App Apps Script, lalu push ulang ke GitHub.') + '</div>'; return true; }
     if (!Sesi.token) { tampilLogin(); return true; }
     /* menu khusus Superadmin: Admin biasa diarahkan ke dashboard (server tetap menolak aksinya) */
-    if (ADM.me && !ADM.me.super && ['import', 'akun'].indexOf(r.id) > -1) { MR.UI.toast('Menu ini khusus Superadmin.', 'warn'); MR.Router.ke('dashboard', true); return true; }
+    if (ADM.me && !ADM.me.super && ['akun'].indexOf(r.id) > -1) { MR.UI.toast('Menu ini khusus Superadmin.', 'warn'); MR.Router.ke('dashboard', true); return true; }
   };
 
   /* =================== LOGIN =================== */

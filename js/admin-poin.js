@@ -419,8 +419,9 @@
       qs('#salin-l', m.el).onclick = function () { var b = this; R.salin(d.link).then(function () { R.sukses(b, 'Tersalin'); }); };
     }).catch(function (er) { MR.UI.galat(er); });
   }
-  MR.Router.daftar('member', {
-    judul: 'Kelola Member Syiar', kerangka: 'tabel',
+  /* Tab "Member" di halaman Kelola Member (rute & tab: admin-member.js) */
+  ADM.halMember = ({
+    judul: 'Kelola Member', kerangka: 'tabel',
     render: function (ctx) {
       var st = ctx.st; st.pilih = st.pilih || {}; st.status = st.status === undefined ? 'Aktif' : st.status;
       return API.Q('adm.member.list', {}, { segar: 30000 }).then(function (d) {
@@ -430,26 +431,28 @@
           return (!q || (m.nama + ' ' + m.wa + ' ' + m.id + ' ' + (m.no || '') + ' ' + m.email + ' ' + m.kota).toLowerCase().indexOf(q) > -1) && (!st.tier || m.tier === st.tier) && (!st.kota || m.kota === st.kota) && (!st.status || m.status === st.status) && (!st.tampil || (st.tampil === 'publik' ? m.lb : !m.lb));
         }).sort(function (a, b) { return (a.rank || 9999) - (b.rank || 9999) || b.total - a.total; });
         var hal = st.hal || 1, per = 15, halaman = rows.slice((hal - 1) * per, hal * per), ids = Object.keys(st.pilih).filter(function (k) { return st.pilih[k]; });
-        ctx.el.innerHTML = ADM.kepala('Database Syiar & Reseller', 'Manajemen Member Syiar', 'Kelola data pejuang syiar, pantau akumulasi poin, atur tampilan leaderboard, dan bagikan Magic Link login cepat WhatsApp.',
-          (ADM.me && ADM.me.super ? '<button type="button" class="btn" data-a="aturBio">' + ik('papan') + 'Atur Isian Biodata</button>' : '') + '<button type="button" class="btn" data-a="ekspor">' + ik('unduh') + 'Ekspor CSV / Excel</button><button type="button" class="btn hitam" data-a="tambah">' + ik('user-plus') + 'Tambah Member Baru</button>') +
+        var sup = !!(ADM.me && ADM.me.super), tiers = d.tier || [];
+        ctx.el.innerHTML = ADM.kepala('Konten & Member', 'Kelola Member', 'Tambah, edit, nonaktifkan, atau hapus member syiar; import massal dari CSV; atur tampilan leaderboard dan bagikan Magic Link login cepat WhatsApp.',
+          (sup ? '<button type="button" class="btn" data-a="aturBio">' + ik('papan') + 'Atur Isian Biodata</button><a class="btn" href="#/member?tab=import">' + ik('upload') + 'Import CSV</a>' : '') + '<button type="button" class="btn" data-a="ekspor">' + ik('unduh') + 'Ekspor CSV / Excel</button><button type="button" class="btn hitam" data-a="tambah">' + ik('user-plus') + 'Tambah Member Baru</button>') + (ctx.tab || '') +
           '<div class="grid g4 kpi-baris" style="margin-bottom:16px">' + ADM.kpi({ label: 'Total member', nilai: d.kpi.total + '<small> member</small>', ikon: 'users', kelas: 'masuk', sub: '● ' + d.kpi.aktif + ' Aktif · ' + d.kpi.nonaktif + ' Nonaktif' }) +
           ADM.kpi({ label: 'Member aktif syiar', nilai: d.kpi.aktif, ikon: 'perisai', kelas: 'hijau masuk-2', sub: '<div class="progres-tipis emas" style="margin:4px 0 6px"><i data-p="' + Math.round(d.kpi.aktif / Math.max(1, d.kpi.total) * 100) + '"></i></div>' + Math.round(d.kpi.aktif / Math.max(1, d.kpi.total) * 1000) / 10 + '%' }) +
           ADM.kpi({ label: 'Total poin terakumulasi', nilai: '<span class="teks-emas">' + F.angka(d.kpi.totalPoin) + '</span>', ikon: 'bintang', kelas: 'masuk-3', sub: 'Rata-rata ' + d.kpi.rata + ' poin / member' }) +
           ADM.kpi({ label: 'Tampil di leaderboard', nilai: d.kpi.tampil + '<small> publik</small>', ikon: 'grafik', kelas: 'masuk-4', sub: d.kpi.sembunyi + ' disembunyikan/privat' }) + '</div>' +
           '<section class="kartu bar-filter" style="margin-bottom:6px"><div class="cari">' + ik('cari') + '<input class="inp" data-f="cari" placeholder="Cari nama, No WhatsApp, atau ID member…" value="' + e(st.cari || '') + '"></div>' +
-          ADM.sel('tier', [['', 'Semua tier'], ['Platinum', 'Platinum'], ['Gold', 'Gold'], ['Silver', 'Silver']], st.tier || '', 'data-f="tier"') + ADM.sel('kota', [['', 'Semua domisili']].concat(Object.keys(kota).sort().map(function (k) { return [k, k]; })), st.kota || '', 'data-f="kota"') +
+          ADM.sel('tier', [['', 'Semua tier']].concat(tiers.slice().reverse().map(function (t) { return [t.nama, t.nama]; })), st.tier || '', 'data-f="tier"') + ADM.sel('kota', [['', 'Semua domisili']].concat(Object.keys(kota).sort().map(function (k) { return [k, k]; })), st.kota || '', 'data-f="kota"') +
           ADM.sel('status', [['', 'Status: Semua'], ['Aktif', 'Status: Aktif'], ['Nonaktif', 'Status: Nonaktif']], st.status, 'data-f="status"') + ADM.sel('tampil', [['', 'Tampilan: Semua'], ['publik', 'Publik'], ['privat', 'Disembunyikan']], st.tampil || '', 'data-f="tampil"') + '</section>' +
-          '<p class="redup" style="font-size:12px;margin:8px 4px 14px"><span style="color:#8a94a6">●</span> Tier Platinum ≥ ' + d.tier.platinum + ' poin &nbsp; <span style="color:var(--emas)">●</span> Tier Gold ' + d.tier.gold + '–' + (d.tier.platinum - 1) + ' &nbsp; ● Silver &lt; ' + d.tier.gold + ' &nbsp;·&nbsp; Terpilih: <b>' + ids.length + '</b> member</p>' +
+          '<p class="redup legenda-tier">' + tiers.slice().reverse().map(function (t, i, a) { var atas = i ? a[i - 1].min - 1 : null; return '<span><i style="background:' + e(t.warna) + '"></i>' + e(t.nama) + ' ' + (atas === null ? '≥ ' + F.angka(t.min) : F.angka(t.min) + '–' + F.angka(atas)) + '</span>'; }).join('') +
+            '<span>' + ik('kalender', 'kecil') + e(d.periode ? d.periode.nama : '') + ' · <a href="#/tier">atur tier & periode</a></span><span>Terpilih: <b>' + ids.length + '</b> member</span></p>' +
           (ids.length ? '<div class="bar-massal"><span class="tumbuh"><b>' + ids.length + ' member terpilih</b><small>Aksi massal langsung tersimpan & tercatat di audit log</small></span><button type="button" class="btn kecil" data-a="massal" data-x="lb_on">' + ik('mata') + 'Tampilkan</button><button type="button" class="btn kecil" data-a="massal" data-x="lb_off">' + ik('mata-tutup') + 'Sembunyikan</button>' +
-            '<button type="button" class="btn emas kecil" data-a="massal" data-x="kirim_link">' + ik('kirim') + 'Kirim Magic Link</button><button type="button" class="btn kecil" data-a="massal" data-x="nonaktif">' + ik('larang') + 'Nonaktifkan</button><button type="button" class="btn hantu kecil" style="color:#fff" data-a="batalPilih">Batal</button></div>' : '') +
+            '<button type="button" class="btn emas kecil" data-a="massal" data-x="kirim_link">' + ik('kirim') + 'Kirim Magic Link</button><button type="button" class="btn kecil" data-a="massal" data-x="nonaktif">' + ik('larang') + 'Nonaktifkan</button>' + (sup ? '<button type="button" class="btn kecil bahaya" data-a="hapusMassal">' + ik('hapus') + 'Hapus</button>' : '') + '<button type="button" class="btn hantu kecil" style="color:#fff" data-a="batalPilih">Batal</button></div>' : '') +
           '<section class="kartu masuk-2">' + ADM.tabel(['<input type="checkbox" class="cekbox" data-a="pilihHal">', 'Profil Member', 'Tier Syiar', 'Saldo Aktif', 'Total Poin Syiar', 'Laporan Sah', 'Leaderboard', 'Status', 'Aksi Cepat'], halaman.map(function (m) {
             return '<tr>' + ADM.td('Pilih', '<input type="checkbox" class="cekbox" data-a="pilih" data-id="' + e(m.id) + '"' + (st.pilih[m.id] ? ' checked' : '') + '>') +
               ADM.td('Member', '<div class="sel-orang"><span class="avatar ' + (m.rank && m.rank <= 3 ? 'emas' : 'terang') + '">' + e(m.inisial) + '</span><div><b>' + e(m.nama) + (m.demo ? ' <span class="chip" style="height:18px;font-size:9px">demo</span>' : '') + '</b><small class="mono">' + e(m.no || m.id) + ' · ' + e(m.wa) + '</small><small>' + e(m.kota || '-') + (m.rank ? ' · #' + m.rank : '') + '</small></div></div>', 'utama-m') +
-              ADM.td('Tier', '<span class="tier ' + e(m.tier) + '">' + ik('medali', 'kecil') + e(m.tier) + '</span>') + ADM.td('Saldo', '<b>' + F.angka(m.saldo) + '</b> <small class="redup">Poin</small>') + ADM.td('Total Poin Syiar', '<b style="color:var(--merek-tua)">' + F.angka(m.total) + '</b>') +
+              ADM.td('Tier', R.tierBadge(m.tier, tiers)) + ADM.td('Saldo', '<b>' + F.angka(m.saldo) + '</b> <small class="redup">Poin</small>') + ADM.td('Total Poin Syiar', '<b style="color:var(--merek-tua)">' + F.angka(m.total) + '</b>') +
               ADM.td('Laporan', '<span class="chip biasa">' + m.laporan + ' Video</span>' + (m.menunggu ? ' <span class="chip menunggu">' + m.menunggu + '</span>' : '')) +
               ADM.td('Leaderboard', ADM.saklar('lb_' + m.id, m.lb, 'data-a="lb" data-id="' + e(m.id) + '" aria-label="Tampil di leaderboard"')) + ADM.td('Status', ADM.chip(m.status)) +
               ADM.td('Aksi', '<div style="display:flex;gap:4px"><button type="button" class="btn ikon kecil hantu" data-a="link" data-id="' + e(m.id) + '" title="Magic Link">' + ik('tautan') + '</button><button type="button" class="btn ikon kecil hantu" data-a="kirim" data-id="' + e(m.id) + '" title="Kirim Magic Link via WA">' + ik('kirim') + '</button>' +
-                '<button type="button" class="btn ikon kecil hantu" data-a="ledger" data-id="' + e(m.id) + '" title="Buku kas">' + ik('buku') + '</button><button type="button" class="btn ikon kecil hantu" data-a="edit" data-id="' + e(m.id) + '" title="Edit">' + ik('edit') + '</button></div>') + '</tr>';
+                '<button type="button" class="btn ikon kecil hantu" data-a="ledger" data-id="' + e(m.id) + '" title="Buku kas">' + ik('buku') + '</button><button type="button" class="btn ikon kecil hantu" data-a="edit" data-id="' + e(m.id) + '" title="Edit">' + ik('edit') + '</button>' + (sup ? '<button type="button" class="btn ikon kecil hantu bahaya-hantu" data-a="hapus" data-id="' + e(m.id) + '" title="Hapus permanen">' + ik('hapus') + '</button>' : '') + '</div>') + '</tr>';
           }), 'Tidak ada member cocok') + ADM.paginasi(rows.length, hal, per, 'member pejuang syiar') + '</section>';
         var byId = {}; d.rows.forEach(function (m) { byId[m.id] = m; });
         function aksiMassal(aksi, idList, btn) {
@@ -464,6 +467,8 @@
           pilihHal: function (t) { halaman.forEach(function (m) { st.pilih[m.id] = t.checked; }); MR.Router.tampilkan({ diam: true }); },
           batalPilih: function () { st.pilih = {}; MR.Router.tampilkan({ diam: true }); },
           massal: function (t) { aksiMassal(t.dataset.x, ids, t).catch(function () { }); },
+          hapus: function (t) { ADM.hapusMember([t.dataset.id], t).then(function (ok) { if (ok) { delete st.pilih[t.dataset.id]; MR.Router.muatUlang(); } }); },
+          hapusMassal: function (t) { ADM.hapusMember(ids, t).then(function (ok) { if (ok) { st.pilih = {}; MR.Router.muatUlang(); } }); },
           hal: function (t) { st.hal = Number(t.dataset.h); MR.Router.tampilkan({ diam: true }); },
           ekspor: function (t) { ADM.ekspor(t, 'member', 'csv'); }
         });

@@ -206,6 +206,35 @@
     setVar('--bg-gelap', g !== '' && isFinite(Number(g)) ? String(Math.max(0, Math.min(90, Number(g))) / 100) : '');
     _brand = app; latar();
   }
+  /* ---------- Tier Syiar dinamis (v1.3.0): warna, ikon & progres dari pengaturan admin ---------- */
+  var TIER_CADANGAN = [{ nama: 'Silver', min: 0, warna: '#8A94A6', ikon: 'medali' }, { nama: 'Gold', min: 50, warna: '#D4AF37', ikon: 'medali' }, { nama: 'Platinum', min: 100, warna: '#AEB9C7', ikon: 'mahkota' }];
+  function daftarTier(d) { return (d && d.length ? d : (_brand && _brand.TIER && _brand.TIER.length ? _brand.TIER : TIER_CADANGAN)); }
+  function cariTier(nama, d) { d = daftarTier(d); for (var i = 0; i < d.length; i++) if (d[i].nama === nama) return d[i]; return { nama: nama || '-', min: 0, warna: '#8A94A6', ikon: 'medali' }; }
+  /** teks gelap/terang di atas warna tier (kontras WCAG sederhana) */
+  function teksDi(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#fff';
+    var n = parseInt(m[1], 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+    return .2126 * c[0] + .7152 * c[1] + .0722 * c[2] > .42 ? '#14161B' : '#FFFFFF';
+  }
+  function gayaTier(t) { return '--tw:' + t.warna + ';--tw-teks:' + teksDi(t.warna); }
+  /** Badge tier berwarna. o.kecil = tanpa ikon */
+  function tierBadge(nama, d, o) {
+    var t = cariTier(nama, d); o = o || {};
+    return '<span class="tier tier-d" style="' + gayaTier(t) + '" title="Tier ' + e(t.nama) + (t.min ? ' · mulai ' + t.min + ' poin' : '') + '">' + (o.kecil ? '' : ik(t.ikon || 'medali', 'kecil')) + e(t.nama) + '</span>';
+  }
+  /** Progres ke tier berikutnya dari total poin */
+  function progresTier(total, d) {
+    d = daftarTier(d).slice().sort(function (a, b) { return a.min - b.min; }); total = Number(total) || 0;
+    var i = 0; for (var j = 0; j < d.length; j++) if (total >= d[j].min) i = j;
+    var ini = d[i], nx = d[i + 1] || null;
+    return { ini: ini, berikut: nx, kurang: nx ? Math.max(0, nx.min - total) : 0, persen: nx ? Math.max(0, Math.min(100, Math.round((total - ini.min) / Math.max(1, nx.min - ini.min) * 100))) : 100, semua: d };
+  }
+  /** Teks periode: "Periode 1 · 1 Nov – 31 Des 2026" */
+  function teksPeriode(p) {
+    p = p || (_brand && _brand.PERIODE) || null; if (!p) return '';
+    var t = function (x) { return x ? F.tgl(x) : ''; };
+    return p.nama + (p.mulai || p.selesai ? ' · ' + (p.mulai ? t(p.mulai) : 'awal') + ' – ' + (p.selesai ? t(p.selesai) : 'sekarang') : '');
+  }
   /* ---------- gambar latar: URL aman untuk CSS + status per halaman ---------- */
   var LATAR_RUTE = ['masuk', 'tugas', 'peringkat', 'reward', 'riwayat', 'profil'], _brand = null;
   /** ID file Google Drive dari link apa pun (file/d/…, open?id=, uc?id=, thumbnail?id=, lh3…/d/…) */
@@ -376,6 +405,6 @@
   }
 
   W.RR = { F: F, Odo: Odo, Gambar: Gambar, salin: salin, Tema: Tema, Animasi: Animasi, PWA: PWA, tilt: tilt, riak: riak, konfeti: konfeti, branding: branding, geserTutup: geserTutup, sukses: sukses,
-    latar: latar, urlGambar: urlGambar, urlCss: urlCss, LATAR_RUTE: LATAR_RUTE, idDrive: idDrive, logoApp: logoApp, logoTampil: logoTampil, LOGO_BAWAAN: LOGO_BAWAAN, namaPendek: namaPendek, pastikanGambar: pastikanGambar, viaServer: viaServer,
+    latar: latar, urlGambar: urlGambar, urlCss: urlCss, LATAR_RUTE: LATAR_RUTE, idDrive: idDrive, logoApp: logoApp, logoTampil: logoTampil, tierBadge: tierBadge, cariTier: cariTier, gayaTier: gayaTier, progresTier: progresTier, daftarTier: daftarTier, teksPeriode: teksPeriode, teksDi: teksDi, LOGO_BAWAAN: LOGO_BAWAAN, namaPendek: namaPendek, pastikanGambar: pastikanGambar, viaServer: viaServer,
     e: e, BULAN: BULAN };
 })(window, document);
