@@ -745,7 +745,7 @@
     render: function (ctx) {
       var app = (API.lihatCache('pub.boot', {}) || {}).app || {};
       var wa = app.ADMIN_WA ? 'https://wa.me/62' + String(app.ADMIN_WA).replace(/^0/, '') + '?text=' + encodeURIComponent('Assalamu\'alaikum Admin SHAHIB, saya ingin mendaftar sebagai Travelpreneur Reward Reels.') : '#';
-      ctx.el.innerHTML = '<div class="masuk-tata"><div class="masuk-kiri"><section class="hero-hitam masuk-hero masuk"><div class="ikon-hero"><img data-app="logo" src="' + e(app.APP_LOGO || 'assets/logo.svg') + '" alt=""></div>' +
+      ctx.el.innerHTML = '<div class="masuk-tata"><div class="masuk-kiri"><section class="hero-hitam masuk-hero masuk"><div class="ikon-hero"><img data-app="logo"' + (R.logoTampil() ? ' src="' + e(R.logoTampil()) + '"' : '') + ' alt=""></div>' +
         '<span class="chip emas" style="margin-top:14px;background:rgba(212,175,55,.16);color:var(--emas-terang)">' + ik('petir') + 'Akses Cepat Tanpa Password</span>' +
         '<h1 data-teks="MASUK_JUDUL">' + e(app.MASUK_JUDUL || 'Selamat Datang, Member SHAHIB!') + '</h1><p data-teks="MASUK_SUB">' + e(app.MASUK_SUB || 'Masukkan nama atau 4 digit terakhir nomor WhatsApp terdaftar Anda untuk mengakses portal syiar & poin.') + '</p>' +
         '<ul class="masuk-fitur">' + [['unduh', 'Unduh materi Reels harian + caption siap tempel'], ['kamera', 'Lapor tayangan WA Story kurang dari 15 detik'], ['hadiah', 'Kumpulkan Poin Syiar &amp; tukar dengan hadiah']].map(function (x) { return '<li>' + ik(x[0]) + '<span>' + x[1] + '</span></li>'; }).join('') + '</ul></section>' +
@@ -824,10 +824,21 @@
     }
   });
 
+  /* Pengaturan tampilan (nama, logo, warna) dicek ulang setiap aplikasi dibuka dan setiap kali
+   * member kembali ke aplikasi (≥ 30 dtk sejak cek terakhir) — perubahan dari admin langsung terbawa. */
+  var _cekMerek = 0;
+  function segarkanMerek(segar) {
+    if (!API.siap()) return;
+    _cekMerek = Date.now();
+    API.Q('pub.boot', {}, { segar: segar, saatBaru: function (d) { R.branding(d.app); } }).then(function (d) { R.branding(d.app); }).catch(function () { });
+  }
+  D.addEventListener('visibilitychange', function () { if (D.visibilityState === 'visible' && Date.now() - _cekMerek > 30000) segarkanMerek(0); });
+  W.addEventListener('pageshow', function (ev) { if (ev.persisted) segarkanMerek(0); });
+
   /* ---------------- mulai ---------------- */
   D.addEventListener('DOMContentLoaded', function () {
     MR.Pref.awalan = 'rr_member_';
-    MR.logo = 'assets/logo.svg';
+    MR.logo = R.logoTampil() || R.LOGO_BAWAAN;
     MR.Router.awal = 'tugas';
     R.branding();
     MR.mulai({
@@ -835,7 +846,7 @@
       siapkan: function () {
         pasangShell();
         if (!API.siap()) return null;
-        API.Q('pub.boot', {}, { segar: 120000, saatBaru: function (d) { R.branding(d.app); } }).then(function (d) { R.branding(d.app); }).catch(function () { });
+        segarkanMerek(0);
         var m = new URLSearchParams(location.search).get('m');
         if (m) {
           return API.panggil('member.masuk', { m: m }).then(function (h) {

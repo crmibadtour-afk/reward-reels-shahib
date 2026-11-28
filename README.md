@@ -1,6 +1,6 @@
 # Reward Content Reels — SHAHIB IbadTour
 
-Portal member, leaderboard, dan Admin Console untuk program **syiar Reels** SHAHIB IbadTour (v1.2.0). Member mengunduh materi video harian, memposting di WA Story, lalu melapor dengan screenshot. Admin memverifikasi laporan dan poin terkumpul otomatis. Poin bisa ditukar hadiah lewat WhatsApp.
+Portal member, leaderboard, dan Admin Console untuk program **syiar Reels** SHAHIB IbadTour (v1.2.1). Member mengunduh materi video harian, memposting di WA Story, lalu melapor dengan screenshot. Admin memverifikasi laporan dan poin terkumpul otomatis. Poin bisa ditukar hadiah lewat WhatsApp.
 
 - **Portal Member**: `index.html`. Mobile-first (360–420 px) sampai desktop, bisa dipasang sebagai aplikasi (PWA).
 - **Admin Console**: `admin.html`.
@@ -51,3 +51,6 @@ Panduan lengkap ada di **PANDUAN-INSTALASI.md**.
 ## Lisensi pihak ketiga
 
 Ikon dari [Lucide](https://lucide.dev) (ISC) dan font Plus Jakarta Sans (Google Fonts, OFL). Semua ilustrasi demo dibuat orisinal untuk proyek ini.
+
+### Khusus Vercel
+- `vercel.json` + `api/manifest.js`: manifest PWA dinamis, nama aplikasi di layar utama HP mengikuti Pengaturan → Tampilan & Klasemen. Di hosting lain, `manifest.webmanifest` statis yang dipakai.

@@ -210,7 +210,7 @@
     tampilShell(false);
     var L = qs('#login');
     var brand = {}; try { brand = JSON.parse(localStorage.getItem('rr_brand') || '{}') || {}; } catch (x) { }
-    L.innerHTML = '<div class="login-admin"><section class="kiri"><div style="display:flex;align-items:center;gap:12px"><img data-app="logo" src="' + e(R.logoApp(brand)) + '" alt="" style="width:46px;height:46px;border-radius:14px;object-fit:contain"><div><b style="color:var(--emas-terang);letter-spacing:.06em;text-transform:uppercase" data-app="org">' + e(brand.APP_ORG || 'SHAHIB Travel') + '</b><br><small style="color:rgba(244,239,230,.6);letter-spacing:.16em;font-size:10.5px;font-weight:700">ADMIN CONSOLE</small></div></div>' +
+    L.innerHTML = '<div class="login-admin"><section class="kiri"><div style="display:flex;align-items:center;gap:12px"><img data-app="logo"' + (R.logoTampil(Object.keys(brand).length ? brand : null) ? ' src="' + e(R.logoTampil(Object.keys(brand).length ? brand : null)) + '"' : '') + ' alt="" style="width:46px;height:46px;border-radius:14px;object-fit:contain"><div><b style="color:var(--emas-terang);letter-spacing:.06em;text-transform:uppercase" data-app="org">' + e(brand.APP_ORG || 'SHAHIB Travel') + '</b><br><small style="color:rgba(244,239,230,.6);letter-spacing:.16em;font-size:10.5px;font-weight:700">ADMIN CONSOLE</small></div></div>' +
       '<div><h1>Kelola syiar reels, poin, dan hadiah dalam satu konsol.</h1><p>Verifikasi ratusan laporan per hari dengan Quick Review, atur promo poin dinamis, dan kirim notifikasi WhatsApp otomatis.</p>' +
       '<div class="fitur"><div>' + ik('pindai') + 'Verifikasi cepat & persetujuan massal</div><div>' + ik('toa') + 'Poin dinamis: standar, promo berbatas waktu, override per video</div><div>' + ik('perisai') + 'Audit lengkap & data aman di Script Properties</div></div></div>' +
       '<small style="color:rgba(244,239,230,.45)">Reward Content Reels · SHAHIB IbadTour</small></section>' +
@@ -607,7 +607,7 @@
   /* =================== MULAI =================== */
   W.addEventListener('sesi-habis', function () { ADM.me = null; LS.del('rr_admin_exp'); MR.UI.toast('Sesi admin berakhir. Silakan login lagi.', 'warn'); MR.UI.tutupSemua(); tampilLogin(); });
   D.addEventListener('DOMContentLoaded', function () {
-    MR.Pref.awalan = 'rr_admin_'; MR.logo = 'assets/logo.svg'; MR.Router.awal = 'dashboard';
+    MR.Pref.awalan = 'rr_admin_'; MR.logo = R.logoTampil() || R.LOGO_BAWAAN; MR.Router.awal = 'dashboard';
     R.branding();
     qs('#btn-tema').onclick = function () { R.Tema.alih(); };
     qs('#btn-profil').onclick = menuProfil; qs('#btn-lonceng').onclick = menuLonceng;

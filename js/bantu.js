@@ -178,13 +178,20 @@
     MR.qsa('[data-app="nama"]').forEach(function (el) { if (app.APP_NAMA) el.textContent = app.APP_NAMA; });
     MR.qsa('[data-app="sub"]').forEach(function (el) { if (app.APP_SUB) el.textContent = app.APP_SUB; });
     MR.qsa('[data-app="org"]').forEach(function (el) { if (app.APP_ORG) el.textContent = app.APP_ORG; });
-    var logo = logoApp(app);
-    MR.qsa('[data-app="logo"]').forEach(function (el) { if (el.getAttribute('src') !== logo) { delete el.dataset.cad; el.src = logo; } });
-    /* ikon tab browser: favicon khusus, atau ikut logo bila logo sudah diganti */
-    var fav = D.querySelector('link[rel=icon]'), favUrl = urlGambar(app.APP_FAVICON);
-    if (!favUrl || (/^assets\/favicon\.svg$/.test(favUrl) && !/^assets\//.test(logo))) favUrl = /^assets\//.test(logo) ? 'assets/favicon.svg' : logo;
-    if (fav && fav.getAttribute('href') !== favUrl) { fav.removeAttribute('type'); fav.href = favUrl; }
+    _brand = app;
+    var logo = logoTampil(app);
+    pasangLogo(logo); MR.logo = logo;
+    simpanSalinan('logo', app.APP_LOGO, logoApp(app), 256);
+    /* ikon tab browser: favicon khusus, atau ikut logo */
+    var favSumber = String(app.APP_FAVICON || '').trim(), favUrl = favSumber ? urlGambar(favSumber, 192) : '';
+    if (favUrl && !/^(https:\/\/|assets\/|data:image\/)/.test(favUrl)) favUrl = '';
+    var fav = D.querySelector('link[rel=icon]');
+    if (favUrl) { var sf = salinan('ikon', favSumber); pasangFavicon(sf || favUrl); simpanSalinan('ikon', favSumber, favUrl, 64); }
+    else pasangFavicon(logo);
     if (app.APP_NAMA && D.body.dataset.judul) D.title = D.body.dataset.judul + ' · ' + app.APP_NAMA;
+    var mApple = D.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if (mApple && app.APP_NAMA) mApple.setAttribute('content', namaPendek(app.APP_NAMA));
+    D.documentElement.classList.remove('merek-belum');
     /* gambar latar pita hero (diatur Admin → Tampilan & Klasemen) */
     var setVar = function (nama, nilai) { if (nilai) r.setProperty(nama, nilai); else r.removeProperty(nama); };
     var pasangBg = function (nama, nilai) {
@@ -216,7 +223,82 @@
     if (W.DemoServer && W.DemoServer.gambar) u = W.DemoServer.gambar(u);      // khusus mode pratinjau
     return u;
   }
-  function logoApp(app) { var l = urlGambar((app || _brand || {}).APP_LOGO, 512); return l && /^(https:\/\/|assets\/|data:image\/)/.test(l) ? l : 'assets/logo.svg'; }
+  /* Logo bawaan = ikon aplikasi di repo (assets/ikon/), jadi logo di repo & logo bawaan selalu sama. */
+  var LOGO_BAWAAN = 'assets/ikon/ikon-192.png';
+  function logoApp(app) { var l = urlGambar((app || _brand || {}).APP_LOGO, 512); return l && l !== 'assets/logo.svg' && /^(https:\/\/|assets\/|data:image\/)/.test(l) ? l : LOGO_BAWAAN; }
+  /* ---------- salinan logo & ikon tab di perangkat ----------
+   * Logo disimpan sebagai gambar kecil (data URL) di localStorage, ditandai dengan isi pengaturan
+   * aslinya (APP_LOGO). Saat aplikasi dibuka lagi, logo dipasang dari salinan ini SEBELUM layar
+   * pertama digambar (lihat skrip kecil di index.html/admin.html), jadi tidak ada logo bawaan yang
+   * berkedip dan tidak menunggu Google Drive. Bila admin mengganti logo, salinan diperbarui sendiri. */
+  var KUNCI_SALINAN = 'rr_salinan_v1', _salinProses = {};
+  function bacaSalinan() { try { return JSON.parse(localStorage.getItem(KUNCI_SALINAN) || '{}') || {}; } catch (x) { return {}; } }
+  function salinan(jenis, sumber) { var c = bacaSalinan()[jenis]; return c && c.s === String(sumber || '').trim() && /^data:image\//.test(c.d || '') ? c.d : ''; }
+  function logoTampil(app) { app = app || _brand; if (!app) return ''; return salinan('logo', app.APP_LOGO) || logoApp(app); }
+  /* Ganti logo tanpa celah kosong: gambar jarak jauh dimuat dulu di belakang layar, baru ditukar.
+   * Logo yang belum punya gambar (kunjungan pertama) langsung diisi. */
+  var _logoTunggu = '';
+  function pasangLogo(src) {
+    if (!src) return;
+    var tukar = function (semua) {
+      MR.qsa('[data-app="logo"]').forEach(function (el) {
+        if (el.getAttribute('src') === src || (!semua && el.getAttribute('src'))) return;
+        delete el.dataset.cad; el.classList.remove('gbr-gagal'); el.src = src;
+      });
+    };
+    if (/^(data:|assets\/)/.test(src)) { _logoTunggu = ''; return tukar(true); }
+    tukar(false);
+    if (_logoTunggu === src) return;
+    _logoTunggu = src;
+    var im = new Image();
+    im.onload = function () { if (_logoTunggu === src) { _logoTunggu = ''; tukar(true); } };
+    im.onerror = function () { if (_logoTunggu === src) { _logoTunggu = ''; tukar(true); } };   // biarkan rantai cadangan bekerja
+    im.src = src;
+  }
+  function pasangFavicon(href) {
+    var fav = D.querySelector('link[rel=icon]');
+    if (fav && href && fav.getAttribute('href') !== href) { fav.removeAttribute('type'); fav.href = href; }
+  }
+  function namaPendek(n) { n = String(n || '').trim(); if (n.length <= 15) return n; var k = n.split(/\s+/), o = ''; for (var i = 0; i < k.length; i++) { if ((o + ' ' + k[i]).trim().length > 15) break; o = (o + ' ' + k[i]).trim(); } return o || n.slice(0, 15); }
+  /** Gambar → data URL PNG (sisi terpanjang ≤ maks px). Drive diambil lewat server supaya tidak terhalang CORS. */
+  function jadiDataUrl(url, maks) {
+    var id = idDrive(url);
+    var asal = /^data:image\//.test(url) || /^assets\//.test(url) ? Promise.resolve(url) : id ? viaServer(id) : Promise.resolve(url);
+    return asal.then(function (src) {
+      return new Promise(function (ok, gagal) {
+        var im = new Image();
+        if (/^https?:/.test(src)) im.crossOrigin = 'anonymous';
+        im.onload = function () {
+          try {
+            var w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, maks / Math.max(w, h)), c = D.createElement('canvas');
+            c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+            var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
+            ok(c.toDataURL('image/png'));
+          } catch (e) { gagal(e); }
+        };
+        im.onerror = gagal; im.src = src;
+      });
+    });
+  }
+  function simpanSalinan(jenis, sumber, url, maks) {
+    sumber = String(sumber || '').trim();
+    if (!url || salinan(jenis, sumber) || _salinProses[jenis] === sumber) return;
+    _salinProses[jenis] = sumber;
+    jadiDataUrl(url, maks).then(function (d) {
+      if (!d || d.length > 200000 || !_brand || String((jenis === 'logo' ? _brand.APP_LOGO : _brand.APP_FAVICON) || '').trim() !== sumber) return;
+      var semua = bacaSalinan(); semua[jenis] = { s: sumber, d: d };
+      try { localStorage.setItem(KUNCI_SALINAN, JSON.stringify(semua)); } catch (x) { }
+      if (jenis === 'logo') { pasangLogo(d); MR.logo = d; if (!String(_brand.APP_FAVICON || '').trim()) pasangFavicon(d); }
+      else pasangFavicon(d);
+    }).catch(function () { }).then(function () { if (_salinProses[jenis] === sumber) delete _salinProses[jenis]; });
+  }
+  /* Kunjungan pertama di perangkat ini & server belum menjawab: logo disembunyikan (bukan logo bawaan).
+   * Bila 6 detik tetap tidak ada jawaban (mis. offline), baru tampilkan logo & nama bawaan. */
+  setTimeout(function () {
+    if (!D.documentElement.classList.contains('merek-belum')) return;
+    D.documentElement.classList.remove('merek-belum');
+    MR.qsa('img[data-app="logo"]:not([src])').forEach(function (el) { el.src = LOGO_BAWAAN; });
+  }, 6000);
   /* ---------- cadangan gambar Drive: thumbnail → lh3 → lewat server → gambar bawaan ---------- */
   var _cad = {};
   function viaServer(id) {
@@ -239,7 +321,7 @@
   }
   function gagal(img) {
     img.dataset.cad = 'akhir'; img.classList.add('gbr-gagal');
-    var cad = img.dataset.app === 'logo' || img.closest('[data-app-logo]') ? 'assets/logo.svg' : img.dataset.kosong;
+    var cad = img.dataset.app === 'logo' || img.closest('[data-app-logo]') ? LOGO_BAWAAN : img.dataset.kosong;
     if (cad && img.getAttribute('src') !== cad) img.src = cad;
   }
   D.addEventListener('error', function (ev) { var t = ev.target; if (t && t.tagName === 'IMG' && t.getAttribute('src')) cadangan(t); }, true);
@@ -294,6 +376,6 @@
   }
 
   W.RR = { F: F, Odo: Odo, Gambar: Gambar, salin: salin, Tema: Tema, Animasi: Animasi, PWA: PWA, tilt: tilt, riak: riak, konfeti: konfeti, branding: branding, geserTutup: geserTutup, sukses: sukses,
-    latar: latar, urlGambar: urlGambar, urlCss: urlCss, LATAR_RUTE: LATAR_RUTE, idDrive: idDrive, logoApp: logoApp, pastikanGambar: pastikanGambar, viaServer: viaServer,
+    latar: latar, urlGambar: urlGambar, urlCss: urlCss, LATAR_RUTE: LATAR_RUTE, idDrive: idDrive, logoApp: logoApp, logoTampil: logoTampil, LOGO_BAWAAN: LOGO_BAWAAN, namaPendek: namaPendek, pastikanGambar: pastikanGambar, viaServer: viaServer,
     e: e, BULAN: BULAN };
 })(window, document);

@@ -1,10 +1,39 @@
 # Panduan Instalasi — Reward Content Reels SHAHIB IbadTour
 
-**Member Portal, Leaderboard & Admin Console** · versi 1.2.0
+**Member Portal, Leaderboard & Admin Console** · versi 1.2.1
 
 Panduan ini ditulis untuk orang yang **belum pernah** memakai Apps Script atau GitHub. Ikuti urutannya dari atas ke bawah, satu langkah demi satu langkah. Total waktu kira-kira 45–60 menit.
 
-> **Sudah memasang versi sebelumnya (v1.0.0 atau v1.1.0)?** Lompat ke bagian **Update ke v1.2.0** tepat di bawah ini. Data, akun, dan pengaturan Anda tetap aman.
+> **Sudah memasang v1.2.0?** Cukup ikuti **Update ke v1.2.1** tepat di bawah ini (frontend saja, ±5 menit).
+> **Masih v1.0.0 atau v1.1.0?** Ikuti **Update ke v1.2.0** lalu salin frontend dari ZIP terbaru. Data, akun, dan pengaturan Anda tetap aman.
+
+---
+
+## Update ke v1.2.1 (frontend saja, ±5 menit)
+
+**Yang diperbaiki:**
+1. **Logo tidak lagi berkedip ke logo bawaan.** Setelah logo pernah tampil sekali di sebuah HP/komputer, salinan kecilnya disimpan di perangkat itu. Saat aplikasi dibuka lagi, logo langsung tampil dari salinan itu sejak layar pertama, tanpa menunggu Google Drive. Kunjungan pertama di perangkat baru: logo disembunyikan sampai pengaturan dari server datang (bukan menampilkan logo bawaan). Bila admin mengganti logo, logo lama tetap tampil sampai logo baru siap, lalu berganti.
+2. **Logo bawaan = ikon di repo** (`assets/ikon/ikon-192.png`). Jadi bila kolom Logo aplikasi dikosongkan, yang tampil adalah ikon yang Anda taruh di repo, bukan logo bawaan lama.
+3. **Nama, logo & warna langsung mengikuti pengaturan.** Portal mengecek pengaturan setiap kali dibuka dan setiap kali member kembali ke aplikasi (minimal 30 detik sejak cek terakhir). Sebelumnya pengecekan baru terjadi paling cepat 2 menit sekali dan hanya saat halaman dimuat ulang.
+4. **Nama aplikasi di layar utama HP ikut pengaturan** (khusus hosting **Vercel**). Berkas baru `api/manifest.js` + `vercel.json` membuat manifest PWA membaca nama dari pengaturan. HP yang **baru** memasang langsung mendapat nama terbaru. Untuk HP yang **sudah** memasang, lihat catatan di bawah.
+
+**Langkah:**
+1. Apps Script **tidak perlu diubah** (backend tetap v1.2.0).
+2. Salin semua isi ZIP v1.2.1 ke folder repo dan timpa, **kecuali `js/config.js`**. Pastikan folder **`api`** dan berkas **`vercel.json`** ikut tersalin ke akar repo (sejajar `index.html`).
+   > Bila di repo Anda sudah ada `vercel.json` buatan sendiri, jangan ditimpa. Kirimkan isinya ke pengembang supaya digabung.
+3. `git add .` → `git commit -m "Update v1.2.1"` → `git push`. Vercel memasang ulang otomatis.
+4. Cek: buka `https://<alamat-anda>/manifest.webmanifest`. Baris `"name"` harus berisi **nama aplikasi dari Tampilan & Klasemen**. Bila masih "Reward Reels SHAHIB IbadTour", tunggu 5 menit (cache Vercel) lalu buka lagi.
+5. Buka portal & admin sekali, lalu tekan **Ctrl + Shift + R**.
+
+**Tentang nama di bawah ikon HP — mana yang bisa otomatis, mana yang tidak:**
+| Di mana | Ikut pengaturan? |
+|---|---|
+| Header portal, sidebar admin, judul tab, layar pembuka, pesan WA | ✅ Langsung (saat aplikasi dibuka / kembali dibuka) |
+| HP yang baru memasang ke layar utama | ✅ Langsung memakai nama terbaru |
+| Android (Chrome) yang sudah memasang | ⚠️ Chrome mendeteksi nama baru saat aplikasi dibuka, lalu **meminta persetujuan pengguna**. Di Chrome versi baru, pilihan untuk meninjau pembaruan muncul di menu titik tiga aplikasi (versi lama: berganti sendiri dalam 1–2 hari). Ini aturan keamanan Chrome (nama & ikon aplikasi tidak boleh berganti diam-diam), aplikasi tidak bisa melewatinya. Cara paling cepat: hapus ikon lama → pasang ulang dari portal |
+| iPhone / iPad yang sudah memasang | ❌ iOS tidak pernah memperbarui nama. Hapus ikon lama → **Bagikan → Tambah ke Layar Utama** lagi |
+
+> Jadi nama di bawah ikon HP **tidak bisa berubah seketika** di HP yang sudah memasang. Ini dikendalikan Android/iOS, bukan oleh aplikasi. Saran: umumkan ke member lewat WA, "Silakan hapus ikon lama dan pasang ulang portal agar nama baru tampil".
 
 ---
 
@@ -67,7 +96,9 @@ Isi ZIP setelah diekstrak (folder ini yang nanti di-`git init`):
 reward-reels-shahib\        ← ✅ folder kerja Git ada DI SINI
 ├── index.html              ← Portal Member + Leaderboard
 ├── admin.html              ← Admin Console
-├── manifest.webmanifest
+├── manifest.webmanifest    ← cadangan (GitHub Pages); di Vercel diganti versi dinamis
+├── vercel.json             ← khusus Vercel: arahkan manifest ke api/manifest.js
+├── api\   (manifest.js)    ← khusus Vercel: nama aplikasi di layar utama HP ikut pengaturan
 ├── sw.js
 ├── README.md
 ├── PANDUAN-INSTALASI.md
@@ -469,8 +500,10 @@ Tunggu 1–2 menit. Bila browser masih menampilkan versi lama, tekan **Ctrl + Sh
 | Scene video: kartu Instagram/TikTok polos | Beri **Sampul** (Unggah gambar). Sampul Instagram & TikTok tidak bisa diambil otomatis |
 | Video Instagram tidak bisa diputar di pop-up | Akun/postingan bersifat privat, atau link bukan reel/post. Pakai link postingan publik |
 | WA lama terkirim / "Istirahat" | Normal: Pengiriman Aman sedang beristirahat, di luar jam kirim, atau batas harian tercapai. Lihat kartu status di **Konfigurasi**. Untuk tes cepat, pakai **Kirim Tes WA** |
+| Nama di bawah ikon HP masih nama lama | Normal untuk HP yang sudah memasang. Android: setujui pembaruan dari menu titik tiga aplikasi, atau hapus ikon & pasang ulang. iPhone: hapus ikon & pasang ulang. Lihat tabel di "Update ke v1.2.1" |
+| `…/manifest.webmanifest` masih nama lama | Tunggu 5 menit (cache Vercel). Pastikan folder `api` & `vercel.json` ikut ter-push. Bukan di Vercel (mis. GitHub Pages)? Nama manifest hanya bisa diubah manual di berkas `manifest.webmanifest` |
 | Member baru tidak dapat poin selamat datang | Bawaan v1.2.0 memang mati. Nyalakan di **Aturan Lapor & Waktu**, atau centang per member di form |
 
 ---
 
-*Reward Content Reels SHAHIB IbadTour · GAS REST API + GitHub Pages / Vercel · v1.2.0*
+*Reward Content Reels SHAHIB IbadTour · GAS REST API + GitHub Pages / Vercel · v1.2.1*

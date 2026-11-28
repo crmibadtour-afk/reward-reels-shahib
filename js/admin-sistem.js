@@ -449,7 +449,7 @@
         function prev() {
           var x = ADM.ambil(f), h = st.halPrev;
           mp.style.setProperty('--merek', x.WARNA_EMAS || '#D4AF37'); mp.style.setProperty('--emas', x.WARNA_EMAS || '#D4AF37'); mp.style.setProperty('--emas-terang', x.WARNA_EMAS || '#D4AF37'); mp.style.setProperty('--gelap', x.WARNA_UTAMA || '#0E0E10');
-          var logo = R.urlGambar(x.APP_LOGO, 512) || 'assets/logo.svg', lg = qs('[data-mp=logo]', mp); if (lg.getAttribute('src') !== logo) { delete lg.dataset.cad; lg.src = logo; }
+          var logo = R.logoApp({ APP_LOGO: x.APP_LOGO }), lg = qs('[data-mp=logo]', mp); if (lg.getAttribute('src') !== logo) { delete lg.dataset.cad; lg.src = logo; }
           qs('[data-mp=nama]', mp).textContent = x.APP_NAMA || 'Nama aplikasi'; qs('[data-mp=sub]', mp).textContent = x.APP_SUB || '';
           var khusus = x['BG_' + h], u = R.urlCss(khusus || x.BG_HERO_GLOBAL), g = Number(x.BG_GELAP) / 100;
           qs('.mp-bg', mp).style.background = u ? 'linear-gradient(180deg, rgba(10,10,11,' + g + '), rgba(10,10,11,' + Math.min(.95, g + .25) + ')), ' + u + ' center 35% / cover no-repeat, ' + (x.WARNA_UTAMA || '#0E0E10') : 'radial-gradient(120% 90% at 85% 0%, rgba(212,175,55,.28), transparent 55%), linear-gradient(160deg,' + (x.WARNA_UTAMA || '#0E0E10') + ', #070708)';

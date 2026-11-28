@@ -230,3 +230,10 @@ h1, h2, h3 { letter-spacing: -.02em; }
 .video-bingkai.embed-instagram iframe, .video-bingkai.embed-tiktok iframe { background: #fff; object-fit: initial; }
 .video-bingkai .vb-muat { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; background: rgba(0, 0, 0, .35); }
 .gbr-gagal { object-fit: contain !important; background: var(--isian); }
+
+/* ---- merek: tanpa kedipan logo/nama bawaan (v1.2.1) ----
+   Logo tanpa src = belum diketahui → tidak digambar. Kunjungan pertama di perangkat:
+   nama & logo disembunyikan sampai pengaturan dari server datang (maks 6 dtk). */
+img[data-app="logo"]:not([src]) { visibility: hidden; }
+.merek-belum [data-app="nama"], .merek-belum [data-app="sub"], .merek-belum [data-app="org"] { visibility: hidden; }
+img[data-app="logo"] { transition: opacity .2s var(--kurva, ease); }

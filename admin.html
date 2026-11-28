@@ -7,35 +7,61 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Admin Console · Reward Reels SHAHIB IbadTour</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/ikon/ikon-192.png" type="image/png">
+  <meta name="apple-mobile-web-app-title" content="Reward Reels">
   <link rel="apple-touch-icon" href="assets/ikon/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/responsif.css?v=1.2.0">
-  <link rel="stylesheet" href="css/tema.css?v=1.2.0">
-  <link rel="stylesheet" href="css/admin.css?v=1.2.0">
+  <link rel="stylesheet" href="css/responsif.css?v=1.2.1">
+  <link rel="stylesheet" href="css/tema.css?v=1.2.1">
+  <link rel="stylesheet" href="css/admin.css?v=1.2.1">
   <script>try{var t=localStorage.getItem('rr_tema')||'otomatis';if(t==='otomatis')t=matchMedia('(prefers-color-scheme: dark)').matches?'gelap':'terang';document.documentElement.dataset.tema=t;document.documentElement.dataset.animasi=localStorage.getItem('rr_animasi')||'normal';}catch(e){}window.APP_JENIS='admin';</script>
+  <script>/* Merek dari salinan di perangkat: logo, nama & warna dipasang SEBELUM layar pertama digambar.
+     Kunjungan pertama (belum ada salinan): logo & nama disembunyikan sampai server menjawab — tidak menampilkan logo bawaan. */
+  (function () {
+    var b = null, c = {}, d = document.documentElement;
+    try { b = JSON.parse(localStorage.getItem('rr_brand') || 'null'); c = JSON.parse(localStorage.getItem('rr_salinan_v1') || '{}') || {}; } catch (e) { }
+    if (!b) { d.classList.add('merek-belum'); window.__rrMerek = function () { var t = document.querySelector('#layar-awal .teks-muat'); if (t && t.firstChild && t.firstChild.nodeType === 3 && !/Admin/.test(t.firstChild.nodeValue)) t.firstChild.nodeValue = ''; }; return; }
+    var s = function (k) { return String(b[k] || '').trim(); };
+    var salin = function (j, k) { var x = c[j]; return x && x.s === s(k) && /^data:image\//.test(x.d || '') ? x.d : ''; };
+    var url = function (u, sz) { var m = u.match(/\/d\/([A-Za-z0-9_-]{20,})/) || u.match(/[?&]id=([A-Za-z0-9_-]{20,})/); if (m && /drive\.google|docs\.google/.test(u) && !/thumbnail\?/.test(u)) u = 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w' + sz; return /^(https:|data:image|assets\/)/.test(u) ? u : ''; };
+    var logo = salin('logo', 'APP_LOGO') || (s('APP_LOGO') && s('APP_LOGO') !== 'assets/logo.svg' ? url(s('APP_LOGO'), 512) : '') || 'assets/ikon/ikon-192.png';
+    var fav = s('APP_FAVICON') ? (salin('ikon', 'APP_FAVICON') || url(s('APP_FAVICON'), 192)) : logo;
+    var ln = document.querySelector('link[rel=icon]'); if (ln && fav) { ln.removeAttribute('type'); ln.href = fav; }
+    var w = s('WARNA_EMAS'); if (/^#[0-9a-f]{6}$/i.test(w)) { d.style.setProperty('--merek', w); d.style.setProperty('--emas', w); d.style.setProperty('--merek-rgb', [1, 3, 5].map(function (i) { return parseInt(w.substr(i, 2), 16); }).join(', ')); }
+    if (/^#[0-9a-f]{6}$/i.test(s('WARNA_UTAMA'))) d.style.setProperty('--gelap', s('WARNA_UTAMA'));
+    var nama = s('APP_NAMA'), pendek = nama.length <= 15 ? nama : nama.split(/\s+/).reduce(function (o, k) { return (o + ' ' + k).trim().length > 15 ? o : (o + ' ' + k).trim(); }, '') || nama.slice(0, 15);
+    var ma = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (ma && pendek) ma.setAttribute('content', pendek);
+    window.__rrMerek = function () {
+      [].forEach.call(document.querySelectorAll('img[data-app="logo"]:not([src])'), function (i) { i.src = logo; });
+      var isi = { nama: nama, sub: s('APP_SUB'), org: s('APP_ORG') };
+      Object.keys(isi).forEach(function (k) { if (isi[k]) [].forEach.call(document.querySelectorAll('[data-app="' + k + '"]'), function (e) { e.textContent = isi[k]; }); });
+      var t = document.querySelector('#layar-awal .teks-muat'); if (nama && t && t.firstChild && t.firstChild.nodeType === 3 && !/Admin/.test(t.firstChild.nodeValue)) t.firstChild.nodeValue = nama;
+      if (nama && document.body && document.body.dataset.judul) document.title = document.body.dataset.judul + ' · ' + nama;
+    };
+  })();</script>
 </head>
 <body class="admin" data-judul="Admin Console">
   <div id="layar-awal" class="layar-awal" aria-live="polite">
     <div class="pemuat">
-      <div class="orbit"><svg class="jejak" viewBox="0 0 74 74"><circle cx="37" cy="37" r="34"/></svg><svg class="cincin" viewBox="0 0 74 74"><circle cx="37" cy="37" r="34"/></svg><div class="inti"><img src="assets/logo.svg" alt=""></div></div>
+      <div class="orbit"><svg class="jejak" viewBox="0 0 74 74"><circle cx="37" cy="37" r="34"/></svg><svg class="cincin" viewBox="0 0 74 74"><circle cx="37" cy="37" r="34"/></svg><div class="inti"><img data-app="logo" alt=""></div></div>
       <svg class="ekg" viewBox="0 0 180 36"><path d="M0 18h52l6-10 8 22 7-28 7 24 5-8h95"/></svg>
       <div class="teks-muat">Admin Console<span>Menyiapkan panel operasional…</span></div>
     </div>
   </div>
-  <script>/* logo & nama terakhir dari cache — tampil sejak layar pembuka */try{var b=JSON.parse(localStorage.getItem('rr_brand')||'null');if(b){var l=String(b.APP_LOGO||''),m=l.match(/\/d\/([A-Za-z0-9_-]{20,})/)||l.match(/[?&]id=([A-Za-z0-9_-]{20,})/);if(m&&/drive\.google|docs\.google/.test(l)&&!/thumbnail\?/.test(l))l='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w512';if(/^(https:|data:image|assets\/)/.test(l))[].forEach.call(document.querySelectorAll('#layar-awal img'),function(i){i.onerror=function(){this.onerror=null;this.src='assets/logo.svg';};i.src=l;});if(b.APP_NAMA){var t=document.querySelector('#layar-awal .teks-muat');if(t&&t.firstChild&&t.firstChild.nodeType===3&&!/Admin/.test(t.firstChild.nodeValue))t.firstChild.nodeValue=b.APP_NAMA;}}}catch(e){}</script>
+  <script>window.__rrMerek && __rrMerek();</script>
 
   <div id="login" hidden></div>
 
   <div class="app" id="kerangka" hidden>
     <aside class="sidebar" aria-label="Navigasi admin">
-      <div class="sb-kepala"><img data-app="logo" src="assets/logo.svg" alt=""><b><span data-app="org">SHAHIB Travel</span><small>Admin Console</small></b>
+      <div class="sb-kepala"><img data-app="logo" alt=""><b><span data-app="org">SHAHIB Travel</span><small>Admin Console</small></b>
         <button type="button" class="sb-ciut" data-ciut aria-label="Ciutkan menu"><svg class="ik"><use href="#i-kiri"/></svg></button></div>
       <nav class="sb-nav" id="sb-nav"></nav>
       <div class="sb-kaki"><div class="online"><i></i><span id="sb-peran">Admin Online</span></div></div>
     </aside>
+  <script>window.__rrMerek && __rrMerek();</script>
     <div class="utama">
       <header class="topbar">
         <button type="button" class="btn ikon hantu tb-menu" data-menu-hp aria-label="Buka menu"><svg class="ik"><use href="#i-menu"/></svg></button>
@@ -62,15 +88,15 @@
   <div class="toast-wadah" id="toast" aria-live="polite"></div>
   <noscript><div style="padding:24px">Admin Console membutuhkan JavaScript.</div></noscript>
 
-  <script src="js/config.js?v=1.2.0" defer></script>
-  <script src="js/ikon.js?v=1.2.0" defer></script>
-  <script src="js/responsif.js?v=1.2.0" defer></script>
-  <script src="js/data.js?v=1.2.0" defer></script>
-  <script src="js/bantu.js?v=1.2.0" defer></script>
-  <script src="js/admin.js?v=1.2.0" defer></script>
-  <script src="js/admin-poin.js?v=1.2.0" defer></script>
-  <script src="js/admin-gambar.js?v=1.2.0" defer></script>
-  <script src="js/admin-sistem.js?v=1.2.0" defer></script>
-  <script src="js/admin-tugas.js?v=1.2.0" defer></script>
+  <script src="js/config.js?v=1.2.1" defer></script>
+  <script src="js/ikon.js?v=1.2.1" defer></script>
+  <script src="js/responsif.js?v=1.2.1" defer></script>
+  <script src="js/data.js?v=1.2.1" defer></script>
+  <script src="js/bantu.js?v=1.2.1" defer></script>
+  <script src="js/admin.js?v=1.2.1" defer></script>
+  <script src="js/admin-poin.js?v=1.2.1" defer></script>
+  <script src="js/admin-gambar.js?v=1.2.1" defer></script>
+  <script src="js/admin-sistem.js?v=1.2.1" defer></script>
+  <script src="js/admin-tugas.js?v=1.2.1" defer></script>
 </body>
 </html>
