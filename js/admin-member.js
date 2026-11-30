@@ -40,7 +40,7 @@
   });
 
   /* ---------- hapus permanen (Superadmin) ---------- */
-  var LABEL = [['Laporan', 'laporan reels'], ['Penyesuaian_Poin_Manual', 'penyesuaian poin'], ['Penukaran', 'klaim hadiah'], ['Laporan_Tugas', 'bukti tugas'], ['CRM_Kontak', 'kontak CRM'], ['CRM_Interaksi', 'catatan interaksi']];
+  var LABEL = [['Laporan', 'laporan reels'], ['Penyesuaian_Poin_Manual', 'penyesuaian poin'], ['Penukaran', 'klaim hadiah'], ['Laporan_Tugas', 'bukti tugas'], ['CRM_Kontak', 'kontak CRM'], ['CRM_Interaksi', 'catatan interaksi'], ['Log_Member', 'jejak aktivitas']];
   /** Mengembalikan Promise<boolean>: true bila benar-benar dihapus */
   ADM.hapusMember = function (ids, btn) {
     ids = (ids || []).filter(Boolean);

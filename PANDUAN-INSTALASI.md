@@ -1,11 +1,85 @@
 # Panduan Instalasi — Reward Content Reels SHAHIB IbadTour
 
-**Member Portal, Leaderboard & Admin Console** · versi 1.3.0
+**Member Portal, Leaderboard & Admin Console** · versi 1.4.0
 
 Panduan ini ditulis untuk orang yang **belum pernah** memakai Apps Script atau GitHub. Ikuti urutannya dari atas ke bawah, satu langkah demi satu langkah. Total waktu kira-kira 45–60 menit.
 
-> **Sudah memasang v1.2.x?** Ikuti **Update ke v1.3.0** tepat di bawah ini (±10 menit).
-> **Masih v1.0.0 atau v1.1.0?** Ikuti **Update ke v1.2.0** (berkas `Fitur.gs`), lalu langkah v1.3.0. Data, akun, dan pengaturan Anda tetap aman.
+> **Sudah memasang v1.3.0?** Ikuti **Update ke v1.4.0** tepat di bawah ini (±10 menit, ditambah ±10 menit bila ingin login Google).
+> **Masih v1.2.x?** Ikuti langkah v1.3.0 dulu, lalu v1.4.0. **Masih v1.0.0 atau v1.1.0?** Mulai dari **Update ke v1.2.0** (berkas `Fitur.gs`). Data, akun, dan pengaturan Anda tetap aman.
+
+---
+
+## Update ke v1.4.0 (±10 menit)
+
+### Apa yang baru
+1. **Thumbnail materi di Dashboard Superadmin tampil lagi.** Kartu *Materi Tayang Hari Ini* kini memakai thumbnail yang sama dengan halaman Materi (termasuk thumbnail otomatis dari video). Bila gambar gagal dimuat, muncul gambar pengganti, bukan ikon rusak.
+2. **Chip "Sesi aktif" di pojok kanan atas dihapus.** Sesi tetap berakhir otomatis setelah 6 jam seperti biasa.
+3. **Login admin lebih fleksibel** (menu **Akun Admin** → kartu **Metode Login Admin**, khusus Superadmin):
+
+   | Metode | Layar login | Keterangan |
+   |---|---|---|
+   | **Sandi saja** (bawaan) | Username/email + kata sandi | Tanpa pengaturan tambahan |
+   | **Google saja** | Tombol *Masuk dengan Google* | Superadmin tetap punya tombol cadangan **Masuk dengan sandi (khusus Superadmin)**, sehingga konsol tidak pernah terkunci bila Google bermasalah |
+   | **Google + sandi** | Tombol Google + form sandi | Paling fleksibel |
+
+   - **Login dengan email:** kolom login menerima **username atau email** akun admin.
+   - **Email admin** diisi di **Akun Admin → Edit**. Email ini dipakai untuk login Google dan untuk kode lupa sandi. Satu email hanya boleh untuk satu akun.
+   - **Atur Sandi** (Superadmin): tombol di setiap baris akun. Ketik sandi baru sendiri, atau klik **Buat acak** → **Salin** → **Simpan Sandi**. Sandi lama langsung tidak berlaku dan sesi akun itu berakhir.
+   - **Ganti sandi sendiri** (semua admin): klik nama di pojok kanan atas → **Ganti Kata Sandi**.
+   - **Lupa kata sandi?** di layar login → isi username/email → **kode 6 digit dikirim ke email akun** (berlaku 15 menit, maksimal 5 kali salah ketik) → isi kode + sandi baru. Pada metode *Google saja*, fitur ini hanya untuk Superadmin.
+   - Semua login, login Google yang ditolak, dan reset sandi tercatat di **Audit Log**.
+4. **Menu baru: Aktivitas Member** (kelompok Konten & Member; bisa dibuka Superadmin dan Admin). Isinya:
+   - **Ringkasan per Member**: kapan terakhir aktif, jumlah kunjungan, lihat/putar video, unduh, salin caption, lapor, klaim, dan perangkat terakhir.
+   - **Riwayat Aktivitas**: setiap kejadian lengkap dengan jam (WIB) dan perangkat. Bisa difilter per jenis aksi atau per member.
+   - **Belum Aktif**: member berstatus Aktif yang tidak membuka portal sama sekali pada rentang tanggal itu.
+   - Rentang: Hari ini · 7 hari · 30 hari · 90 hari · tanggal bebas. Ada kotak cari nama/ID dan tombol **Unduh CSV**.
+   - Ikon 👁 (mata) di setiap baris **Kelola Member → Member** langsung membuka riwayat member tersebut.
+
+   Yang dicatat: **Masuk portal, Buka portal, Buka menu, Lihat materi, Putar video, Unduh video, Salin caption, Lapor reels, Lapor tugas, Klaim reward, Ubah biodata, Buka link (tugas), Hubungi admin (WA), Keluar.**
+   - Perangkat dicatat sebagai sistem operasi · browser · aplikasi/browser (mis. *Android · Chrome · Aplikasi*). **Alamat IP dan lokasi tidak dicatat.**
+   - Jejak disimpan **90 hari** di sheet baru **Log_Member**, lalu dibersihkan otomatis sekali sehari oleh pekerja latar. Bila perlu arsip lebih lama, unduh CSV secara berkala.
+   - Menghapus member permanen ikut menghapus jejak aktivitasnya.
+
+### Langkah update
+1. **Apps Script — ganti 5 berkas:** `Kode.gs`, `Layanan.gs`, `Fitur.gs`, `Setup.gs`, `Notifikasi.gs`. Untuk tiap berkas: buka → **Ctrl + A** → **Delete** sampai kosong → tempel isi baru → **Ctrl + S**. `Import.gs` dan `appsscript.json` **tidak berubah**.
+   > ⚠️ Pastikan tidak ada isi yang tertempel dua kali (galat *"Identifier … has already been declared"* berarti ada berkas berisi kode ganda).
+2. **Wajib:** **Terapkan → Kelola deployment → ✏️ Edit → Versi: Versi baru → Terapkan.** Tidak ada izin baru yang diminta.
+3. Tidak perlu menjalankan apa pun. Sheet **Log_Member** dan kolom **Email** di sheet Admin dibuat otomatis saat aplikasi pertama dibuka.
+4. **Frontend:** salin semua isi ZIP v1.4.0 ke folder repo, timpa berkas lama. ZIP ini **sengaja tidak berisi `js/config.js`**, jadi URL server Anda tidak mungkin tertimpa. Pastikan berkas baru `js/admin-aktivitas.js` ikut tersalin → `git add .` → `git commit -m "Update v1.4.0"` → `git push`.
+5. Buka admin → **Ctrl + Shift + R**.
+6. Buka **Akun Admin** → **Edit** setiap akun → isi **Email** → Simpan. Ini diperlukan untuk *Lupa kata sandi* dan login Google.
+
+**Cek hasil:**
+- Dashboard: thumbnail materi tampil dan chip "Sesi aktif" sudah hilang.
+- Sidebar: ada **Aktivitas Member**. Buka portal member di HP, unduh satu video, lalu klik **Segarkan** di Aktivitas Member. Kunjungan dan unduhan Anda muncul.
+- Layar login admin: kolom bertuliskan **Username atau email**, dan ada tautan **Lupa kata sandi?**
+
+### Mengaktifkan login Google (opsional, ±10 menit)
+Login Google butuh **Client ID** milik Anda sendiri. Gratis, dibuat sekali.
+
+1. Buka **console.cloud.google.com**. Disarankan memakai akun Google pemilik Apps Script. Buat proyek baru, mis. *Portal SHAHIB*.
+2. Menu ☰ → **APIs & Services → OAuth consent screen** (di konsol baru bernama **Google Auth Platform**) → **Get started**. Isi:
+   - App name: *Admin Console SHAHIB*
+   - Support email: email Anda
+   - Audience: **External**
+   - Contact email: email Anda
+   
+   Lalu **Create**.
+3. **Audience:** bila status masih *Testing*, hanya email yang ada di **Test users** yang bisa login. Pilihannya:
+   - tambahkan email setiap admin di **Test users**, atau
+   - klik **Publish app**. Aplikasi ini hanya meminta nama & email (tanpa akses Drive/Gmail).
+4. **Clients → Create client** → Application type: **Web application** → Name: *Admin Console*.
+   - **Authorized JavaScript origins** → **Add URI** → isi **`https://portalshahib.vercel.app`**. Tanpa garis miring di akhir dan tanpa `/admin.html`. Bila memakai domain lain, kartu Metode Login menampilkan alamat yang harus diisi.
+   - **Authorized redirect URIs**: biarkan kosong.
+5. **Create** → salin **Client ID** (berakhiran `.apps.googleusercontent.com`). *Client secret* tidak diperlukan; jangan dibagikan.
+6. Di Admin Console → **Akun Admin**:
+   - pastikan setiap admin sudah punya **Email** (alamat Gmail/Google yang akan dipakai login);
+   - di kartu **Metode Login Admin**, pilih **Google + sandi** (disarankan untuk awal) → tempel **Client ID** → **Simpan Metode Login**.
+7. Uji di jendela **Incognito**: buka `…/admin.html` → **Masuk dengan Google**. Bila tombol belum muncul atau muncul galat *origin*, tunggu 5 menit sampai beberapa jam (pengaturan Google butuh waktu aktif), lalu muat ulang.
+8. Setelah semua admin berhasil masuk lewat Google, Anda boleh mengganti ke **Google saja**.
+
+> Client ID **bukan rahasia**, karena memang harus dibaca browser. Tetap disimpan di Script Properties (`GOOGLE_CLIENT_ID`), bukan di kode, sehingga bisa diganti dari konsol tanpa push ulang.
+> Keamanan: token Google diperiksa di server (penerima = Client ID Anda, email terverifikasi, belum kedaluwarsa), lalu emailnya dicocokkan dengan daftar Akun Admin yang aktif.
 
 ---
 
@@ -149,7 +223,7 @@ reward-reels-shahib\        ← ✅ folder kerja Git ada DI SINI
 ├── README.md
 ├── PANDUAN-INSTALASI.md
 ├── css\   (responsif.css, tema.css, member.css, admin.css)
-├── js\    (config.js, data.js, bantu.js, member.js, admin*.js, ikon.js, responsif.js)
+├── js\    (config.contoh.js → salin jadi config.js, data.js, bantu.js, member.js, admin*.js, ikon.js, responsif.js)
 └── assets\ (logo, ikon, gambar demo)
 ```
 
@@ -239,7 +313,7 @@ Bila muncul teks pendek berformat JSON (berisi `"ok":true`), backend sudah hidup
 ### B1. Ekstrak ZIP & isi `config.js`
 1. Ekstrak `reward-reels-shahib.zip`, misalnya ke **`C:\Users\NAMA\Documents\reward-reels-shahib`**.
 2. Buka folder itu. Pastikan **`index.html` langsung terlihat** (bukan di dalam subfolder lagi).
-3. Buka **`js\config.js`** dengan Notepad. Ganti baris:
+3. Di folder `js`, **salin** `config.contoh.js` lalu ubah nama salinannya menjadi **`config.js`** (hanya untuk instalasi baru; paket update tidak pernah membawa `config.js` agar milik Anda tidak tertimpa). Buka **`js\config.js`** dengan Notepad. Ganti baris:
    ```js
    GAS_URL: 'https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT/exec',
    ```
@@ -298,15 +372,15 @@ Alamat aplikasi Anda:
 
 ## Bagian C — Login pertama Admin Console
 
-1. Buka **`…/admin.html`** → login **`admin`** + sandi dari log setup.
+1. Buka **`…/admin.html`** → login **`admin`** + sandi dari log setup. (Setelah email akun diisi, kolom login juga menerima email.)
    Pada login pertama, sistem otomatis menyimpan alamat portal sebagai **URL Portal Member**. Alamat ini dipakai di Magic Link WhatsApp.
 2. **Ganti sandi**: klik nama Anda di pojok kanan atas → **Ganti Kata Sandi** (minimal 10 karakter, huruf + angka).
-3. **Akun verifikator**: menu **Akun Admin** → baris *verifikator* → **Reset Sandi** → catat sandi yang tampil sekali → berikan ke tim verifikasi.
+3. **Akun verifikator**: menu **Akun Admin** → baris *verifikator* → **Edit** → isi **Email** → Simpan. Lalu **Atur Sandi** → ketik sandi atau **Buat acak** → **Salin** → **Simpan Sandi** → berikan ke tim verifikasi lewat jalur pribadi.
    - **Superadmin**: semua menu.
-   - **Admin**: operasional harian (verifikasi, input manual, poin, katalog, klaim, materi, member, CRM, blast). Tidak bisa mengubah pengaturan, konfigurasi WhatsApp, import, dan akun.
+   - **Admin**: operasional harian (verifikasi, input manual, poin, katalog, klaim, materi, member, aktivitas member, CRM, blast). Tidak bisa mengubah pengaturan, konfigurasi WhatsApp, import, akun, dan metode login.
 4. Menu **Tampilan & Klasemen**: periksa nama aplikasi, logo, **WA admin (penerima klaim)**, dan URL Portal → **Simpan Tampilan**.
 
-Keamanan login: 5× salah sandi → akun terkunci 15 menit. Sesi admin berakhir otomatis setelah 6 jam.
+Keamanan login: 5× salah sandi → akun terkunci 15 menit. Sesi admin berakhir otomatis setelah 6 jam. Login Google & lupa sandi: lihat **Update ke v1.4.0**.
 
 ---
 
@@ -478,8 +552,9 @@ Disimpan **hanya** di Script Properties (Apps Script → ⚙️ Setelan Proyek �
 | `SESSION_SECRET` | Kunci tanda tangan sesi admin & Magic Link (dibuat otomatis) |
 | `ADM_PW_<username>` | Hash + salt sandi admin (sandi asli tidak pernah disimpan) |
 | `FONNTE_TOKEN` | Token WhatsApp (diisi dari dashboard) |
+| `ADMIN_LOGIN_MODE`, `GOOGLE_CLIENT_ID` | Metode login admin & Client ID Google (diisi dari **Akun Admin**). Client ID bukan rahasia, tapi tidak di-*hardcode* |
 | `SPREADSHEET_ID`, `ROOT_FOLDER_ID`, `FOLDER_*` | ID database & folder (termasuk `FOLDER_ASET` untuk gambar yang diunggah) |
-| `SKEMA_VERSI`, `WA_*` | Penanda migrasi otomatis & status Pengiriman Aman (jumlah pesan hari ini, istirahat). Dibuat otomatis, jangan diubah |
+| `SKEMA_VERSI`, `WA_*`, `JEJAK_BERSIH` | Penanda migrasi otomatis, status Pengiriman Aman, dan tanggal pembersihan jejak aktivitas terakhir. Dibuat otomatis, jangan diubah |
 
 Aturan penting:
 - **Jangan** menambah editor proyek Apps Script sembarangan, karena editor bisa melihat Script Properties. Untuk tim, cukup buat akun di menu **Akun Admin**.
@@ -491,7 +566,7 @@ Fungsi darurat di editor Apps Script (pilih fungsi → ▶ Jalankan):
 
 | Fungsi | Gunanya |
 |---|---|
-| `resetSandiAdmin` | Membuat sandi baru untuk Superadmin (tampil di log) dan membuka kunci akun |
+| `resetSandiAdmin` | Membuat sandi baru untuk Superadmin (tampil di log) dan membuka kunci akun. Pakai bila email Superadmin belum diisi atau Gmail sedang tidak bisa dibuka |
 | `rotasiSecretSesi` | Mengeluarkan semua sesi admin & membatalkan semua Magic Link lama (bila dicurigai bocor) |
 | `cekStatus` | Ringkasan kesehatan: spreadsheet, trigger, token, antrean |
 | `bersihkanCache` | Memaksa data dibaca ulang dari Sheets (bila Anda mengedit spreadsheet langsung) |
@@ -519,10 +594,11 @@ Tunggu 1–2 menit. Bila browser masih menampilkan versi lama, tekan **Ctrl + Sh
 |---|---|---|
 | Waktu satu eksekusi | 6 menit | Import > ±20.000 baris dipecah beberapa kali |
 | Total waktu trigger | ±90 menit/hari | Pekerja latar tiap menit biasanya memakai 10–25 menit/hari. Bila perlu, `matikanTrigger` (WA & pengingat lalu hanya terkirim saat admin membuka aplikasi) |
-| Email | ±100/hari | Pilih event email seperlunya di Matriks |
+| Email | ±100/hari | Dipakai bersama: notifikasi email (Matriks) + kode lupa sandi admin. Sisa kuota tampil di kartu Metode Login |
 | UrlFetch (Fonnte) | ±20.000/hari | Satu batch blast = 1 panggilan |
 | Kuota Fonnte | Sesuai paket | Cek di **Cek Perangkat** |
 | Screenshot laporan | Dikompres < 300 KB | 10.000 laporan ≈ 2–3 GB Drive |
+| Jejak aktivitas member | 90 hari | ±200 member × ±15 aktivitas/hari ≈ 270.000 baris. Masih di bawah batas 10 juta sel Sheets; dibersihkan otomatis tiap hari |
 
 ---
 
@@ -555,7 +631,16 @@ Tunggu 1–2 menit. Bila browser masih menampilkan versi lama, tekan **Ctrl + Sh
 | "Periode 1 sudah berakhir" | Klik **Mulai Periode Baru** (tanggal mulai otomatis sehari setelah periode lama berakhir) |
 | Tidak ada tombol hapus / tab Import CSV | Khusus Superadmin |
 | Member baru tidak dapat poin selamat datang | Bawaan v1.2.0 memang mati. Nyalakan di **Aturan Lapor & Waktu**, atau centang per member di form |
+| Tombol Google tidak muncul / "Tombol Google gagal dimuat" | Koneksi ke Google terblokir (cek internet/ekstensi pemblokir iklan), atau Client ID salah. Superadmin tetap bisa masuk dengan sandi |
+| Login Google: galat *origin_mismatch* / "not a valid origin" | Alamat situs belum ada di **Authorized JavaScript origins**, atau ada garis miring/`/admin.html` di belakangnya. Perbaiki, lalu tunggu beberapa menit |
+| Login Google: "Email … belum terdaftar sebagai admin" | Isi email itu di **Akun Admin → Edit** pada akun yang benar. Email harus sama persis dengan akun Google yang dipilih |
+| Login Google: "Access blocked" / hanya bisa untuk sebagian orang | Status OAuth masih *Testing*. Tambahkan email di **Test users** atau klik **Publish app** |
+| Kode lupa sandi tidak datang | Cek folder Spam/Promosi. Pastikan email akun sudah diisi dan akun aktif. Untuk keamanan, layar selalu menjawab "kode sudah dikirim" walau akun tidak ditemukan. Bisa juga kuota email harian habis; Superadmin dapat memakai **Atur Sandi** |
+| Admin biasa tidak bisa login pakai sandi | Metode login sedang **Google saja**. Masuk dengan Google, atau Superadmin mengganti metode ke **Google + sandi** |
+| Superadmin terkunci total (Google gagal & lupa sandi) | Di editor Apps Script jalankan `resetSandiAdmin` → sandi baru tampil di log |
+| Aktivitas Member kosong | Member belum membuka portal setelah update (tampilan lama masih tersimpan di HP). Minta member muat ulang portal. Aktivitas dicatat mulai v1.4.0, tidak berlaku mundur |
+| Unduh/salin tercatat tapi "Putar video" tidak | Video diputar di aplikasi lain (mis. membuka link Drive langsung). Yang tercatat hanya pemutaran di dalam portal |
 
 ---
 
-*Reward Content Reels SHAHIB IbadTour · GAS REST API + GitHub Pages / Vercel · v1.3.0*
+*Reward Content Reels SHAHIB IbadTour · GAS REST API + GitHub Pages / Vercel · v1.4.0*

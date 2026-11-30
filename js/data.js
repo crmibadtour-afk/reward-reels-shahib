@@ -10,7 +10,7 @@
   'use strict';
   var CFG = W.CONFIG || {}, APP = W.APP_JENIS || 'member';
   var DEMO = !!W.DemoServer;
-  var PFX = 'rr_' + APP + '_', VER = '1.3.0';   // versi tampilan (cache lokal ikut berganti saat update, config.js lama tetap aman)
+  var PFX = 'rr_' + APP + '_', VER = '1.4.0';   // versi tampilan (cache lokal ikut berganti saat update, config.js lama tetap aman)
   function urlSiap() { return DEMO || !!(CFG.GAS_URL && !/GANTI|XXXX/.test(CFG.GAS_URL)); }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(PFX + k); if (v === null) localStorage.removeItem(PFX + k); else localStorage.setItem(PFX + k, v); } catch (e) { return null; } }
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(PFX + k); if (v === null) sessionStorage.removeItem(PFX + k); else sessionStorage.setItem(PFX + k, v); } catch (e) { return null; } }
@@ -43,6 +43,8 @@
     o = o || {};
     if (!urlSiap()) return Promise.reject({ message: 'Aplikasi belum terhubung ke server. Isi GAS_URL di js/config.js.', code: 'CONFIG' });
     if (!o.diam && W.MR) MR.Muat.mulai();
+    /* jejak aktivitas: aksi member penting membawa ringkasan perangkat (mis. "Android · Chrome · Aplikasi") */
+    if (W.__rrPerangkat && /^member\.(pilih|masuk|lapor|klaim|hit|tugasLapor|biodata)$/.test(action)) { payload = Object.assign({}, payload || {}); payload._p = W.__rrPerangkat(); }
     var body = JSON.stringify({ action: action, payload: payload || {}, token: Sesi.token }), coba = 0;
     function jalan() {
       return kirimMentah(body, o.batas).catch(function (e) {
@@ -189,6 +191,12 @@
   W.Perf = { data: [], catat: function (a, ms) { this.data.push({ aksi: a, server: ms, t: Date.now() }); if (this.data.length > 200) this.data.shift(); },
     table: function () { if (W.console && console.table) console.table(this.data.slice(-30)); } };
 
-  W.API = { panggil: panggil, Q: Q, T: T, prefetch: prefetch, ubahCache: ubahCache, Cache: Cache, Sesi: Sesi, Status: Status, siap: urlSiap, demo: DEMO,
+  /** Kirim tanpa menunggu jawaban (navigator.sendBeacon) — dipakai saat tab ditutup/diminimalkan. */
+  function sinyal(action, payload) {
+    if (DEMO || !urlSiap() || !W.navigator || !navigator.sendBeacon) return false;
+    try { return navigator.sendBeacon(CFG.GAS_URL, new Blob([JSON.stringify({ action: action, payload: payload || {}, token: Sesi.token })], { type: 'text/plain;charset=utf-8' })); }
+    catch (e) { return false; }
+  }
+  W.API = { panggil: panggil, Q: Q, T: T, prefetch: prefetch, ubahCache: ubahCache, Cache: Cache, Sesi: Sesi, Status: Status, siap: urlSiap, demo: DEMO, sinyal: sinyal,
     lihatCache: function (a, p) { var c = Cache.ambil(Cache.k(a, p)); return c ? c.d : null; } };
 })(window);

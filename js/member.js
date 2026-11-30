@@ -9,6 +9,70 @@
   var R = W.RR, F = R.F, e = R.e, API = W.API, Sesi = API.Sesi, qs = MR.qs, qsa = MR.qsa;
   var BOOT = null;                       // data member.boot terakhir
 
+  /* ---------------- jejak aktivitas (v1.4) ----------------
+   * Aksi tampilan (buka portal, buka menu, lihat/putar video, buka link, hubungi admin, keluar)
+   * dikumpulkan di HP lalu dikirim berkelompok — saat ≥ 12 aksi, 15 detik setelah aksi pertama,
+   * atau saat aplikasi ditutup/diminimalkan (sendBeacon). Member tidak pernah menunggu.
+   * Aksi penting lain (masuk, unduh, salin caption, lapor, klaim, biodata) dicatat server. */
+  var Jejak = (function () {
+    var KUNCI = 'rr_jejak_antre', antre = [], t = null, menuAkhir = '', _p = null;
+    try { antre = JSON.parse(sessionStorage.getItem(KUNCI) || '[]') || []; } catch (x) { antre = []; }
+    function simpan() { try { sessionStorage.setItem(KUNCI, JSON.stringify(antre.slice(-80))); } catch (x) { } }
+    function modeApp() { return (W.matchMedia && W.matchMedia('(display-mode: standalone)').matches) || navigator.standalone; }
+    function perangkat() {
+      if (_p) return _p;
+      var ua = navigator.userAgent || '';
+      var os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Lainnya';
+      var br = /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /EdgA?\/|Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /FxiOS|Firefox/.test(ua) ? 'Firefox' : /CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Browser';
+      if (/; wv\)|FBAN|FBAV|Instagram|Line\//.test(ua)) br = 'Browser dalam aplikasi';
+      return (_p = os + ' · ' + br + ' · ' + (modeApp() ? 'Aplikasi' : 'Browser'));
+    }
+    W.__rrPerangkat = perangkat;
+    function kirim(akhir) {
+      clearTimeout(t); t = null;
+      if (!antre.length || !Sesi.token || !API.siap()) return;
+      var paket = antre.splice(0, 40), data = { ev: paket, p: perangkat() };
+      simpan();
+      if (akhir && API.sinyal('member.log', data)) return;
+      API.panggil('member.log', data, { diam: true }).catch(function (er) {
+        if (er && er.code === 'NETWORK') { antre = paket.concat(antre).slice(-80); simpan(); }   // offline: coba lagi nanti
+      });
+      if (antre.length) t = setTimeout(kirim, 1500);
+    }
+    function catat(a, o, d) {
+      if (!Sesi.token || !API.siap()) return;
+      antre.push({ a: a, o: String(o || '').slice(0, 120), d: String(d || '').slice(0, 200), t: Date.now() });
+      simpan();
+      if (antre.length >= 12) kirim(); else if (!t) t = setTimeout(kirim, 15000);
+    }
+    var LABEL = { tugas: 'Tugas', materi: 'Materi', peringkat: 'Peringkat', reward: 'Reward', riwayat: 'Riwayat', profil: 'Profil' };
+    D.addEventListener('visibilitychange', function () { if (D.visibilityState === 'hidden') kirim(true); });
+    W.addEventListener('pagehide', function () { kirim(true); });
+    D.addEventListener('click', function (ev) {          // tautan bertanda data-jejak (link tugas, WhatsApp admin, …)
+      var el = ev.target.closest && ev.target.closest('[data-jejak]'); if (!el) return;
+      catat(el.getAttribute('data-jejak'), el.getAttribute('data-jejak-o'), el.getAttribute('data-jejak-d'));
+    }, true);
+    D.addEventListener('play', function (ev) {           // video yang diputar langsung di halaman
+      var v = ev.target; if (!v || !v.getAttribute || !v.getAttribute('data-jejak-video') || v._jejak) return;
+      v._jejak = 1; catat('PUTAR_VIDEO', v.getAttribute('data-jejak-video'), v.getAttribute('data-jejak-d'));
+    }, true);
+    return {
+      catat: catat, kirim: kirim,
+      mulai: function () {                               // aplikasi dibuka dengan sesi tersimpan (1× per tab)
+        if (!Sesi.token) return;
+        try { if (sessionStorage.getItem('rr_jejak_buka')) { if (antre.length) kirim(); return; } sessionStorage.setItem('rr_jejak_buka', '1'); } catch (x) { }
+        catat('BUKA_PORTAL', 'Portal', modeApp() ? 'Dari ikon di layar utama' : 'Dari browser');
+      },
+      masuk: function () { try { sessionStorage.setItem('rr_jejak_buka', '1'); } catch (x) { } menuAkhir = ''; },   // MASUK dicatat server
+      menu: function (r) {
+        if (!Sesi.token || !LABEL[r.id]) return;
+        var k = r.id + '/' + (r.arg || []).join('/'); if (k === menuAkhir) return; menuAkhir = k;
+        catat('BUKA_MENU', LABEL[r.id], (r.arg || []).join('/'));
+      },
+      keluar: function (cara) { catat('KELUAR', cara || 'Keluar'); kirim(true); try { sessionStorage.removeItem('rr_jejak_buka'); } catch (x) { } menuAkhir = ''; }
+    };
+  })();
+
   /* ---------------- potongan tampilan ---------------- */
   /** Penjelasan Saldo vs Total: rumus hanya ditampilkan bila memang berlaku (periode bisa membuatnya berbeda) */
   function jelasSaldo(saldo, total, ditukar) {
@@ -107,6 +171,7 @@
     seg.hidden = !tampil; if (tampil) requestAnimationFrame(function () { geserSeg(r.id); });
     if (r.id !== 'tugas') qs('#fab').hidden = true;
     qs('#posisi-saya') && r.id !== 'peringkat' && qs('#posisi-saya').remove();
+    Jejak.menu(r);
   };
   MR.Router.penjaga = function (r) {
     if (!API.siap() && r.id !== 'belum-siap') { MR.Router.ke('belum-siap', true); return true; }
@@ -181,7 +246,7 @@
       (t.verifikasi === 'otomatis' ? ' · ' + ik('petir', 'kecil') + 'langsung dapat poin' : ' · dicek admin') + (t.kali && ulang ? ' · sudah ' + t.kali + '×' : '') + (t.sisaKuota !== null && t.sisaKuota !== undefined && !L ? ' · sisa kuota ' + t.sisaKuota : '') + '</small></div><span class="lencana-poin">+' + t.poin + '</span></div>' +
       (t.deskripsi ? '<p>' + e(t.deskripsi) + '</p>' : '') + status +
       (t.selesai ? '<small class="tg-batas">' + ik('kalender', 'kecil') + ' Berlaku s.d. ' + e(F.tgl(t.selesai)) + '</small>' : '') +
-      '<div class="tg-tombol">' + (t.link ? '<a class="btn kecil" href="' + e(t.link) + '" target="_blank" rel="noopener">' + ik('luar') + e(t.tombol || 'Buka link') + '</a>' : '') +
+      '<div class="tg-tombol">' + (t.link ? '<a class="btn kecil" href="' + e(t.link) + '" target="_blank" rel="noopener" data-jejak="BUKA_LINK" data-jejak-o="' + e(t.judul) + '" data-jejak-d="' + e(t.link) + '">' + ik('luar') + e(t.tombol || 'Buka link') + '</a>' : '') +
       (bisa ? '<button type="button" class="btn emas kecil" data-a="laporTugas" data-id="' + e(t.id) + '">' + ik(t.bukti === 'tanpa' ? 'cek' : 'upload') + (L ? 'Kirim ulang' : t.bukti === 'tanpa' ? 'Tandai selesai' : 'Kirim bukti') + '</button>' : '') + '</div></article>';
   }
   function tugasHtml(b) {
@@ -194,7 +259,7 @@
     var foto = null, bukti = t.bukti;
     var isi = '<form class="form form-lapor" novalidate onsubmit="return false"><div class="fld"><div class="ringkas-materi tg-ringkas">' + ikonTugas(t.ikon) + '<div class="tumbuh"><b>' + e(t.judul) + '</b><small>' + e(t.labelPeriode || '') + (t.verifikasi === 'otomatis' ? ' · poin langsung masuk' : ' · dicek admin') + '</small></div><span class="lencana-poin">+' + t.poin + '</span></div></div>' +
       (t.laporan && t.laporan.status === 'Ditolak' ? '<div class="fld"><div class="status-k ditolak" style="margin:0"><span class="bulat">' + ik('info') + '</span><div class="tumbuh"><b>Perbaiki bukti sebelumnya</b><small>Alasan admin: ' + e(t.laporan.catatan || '-') + '</small></div></div></div>' : '') +
-      (t.link ? '<div class="fld"><a class="btn lebar" href="' + e(t.link) + '" target="_blank" rel="noopener">' + ik('luar') + e(t.tombol || 'Buka link tugas') + '</a></div>' : '') +
+      (t.link ? '<div class="fld"><a class="btn lebar" href="' + e(t.link) + '" target="_blank" rel="noopener" data-jejak="BUKA_LINK" data-jejak-o="' + e(t.judul) + '" data-jejak-d="' + e(t.link) + '">' + ik('luar') + e(t.tombol || 'Buka link tugas') + '</a></div>' : '') +
       (bukti === 'screenshot' ? '<div class="fld" data-k="foto"><label>Screenshot bukti *</label><label class="zona-unggah" id="zona-t"><input type="file" accept="image/*" id="inp-ft"><div class="dalam" id="zona-ti"><span class="bulat">' + ik('upload-awan') + '</span><b>Ketuk untuk unggah screenshot</b><small>' + e(t.petunjuk || 'Pastikan bukti terlihat jelas') + ' · otomatis dikompres</small></div></label><span class="galat"></span></div>' : '') +
       (bukti === 'link' ? '<div class="fld" data-k="link"><label>Link bukti *</label><input class="inp" name="link" type="url" inputmode="url" placeholder="https://…"><small class="redup">' + e(t.petunjuk || 'Tempel link postingan / profil Anda.') + '</small><span class="galat"></span></div>' : '') +
       (bukti === 'teks' ? '<div class="fld" data-k="teks"><label>Jawaban Anda *</label><textarea class="inp" name="teks" rows="4" maxlength="600" placeholder="' + e(t.petunjuk || 'Tulis di sini…') + '"></textarea><span class="galat"></span></div>' : '') +
@@ -318,7 +383,8 @@
   function detailMateri(m) {
     var id = driveId(m.video), sa = statusArsip(m), bisa = m.terbuka && (!m.laporan || m.laporan.status === 'Ditolak');
     var video = id ? '<iframe src="https://drive.google.com/file/d/' + e(id) + '/preview" allow="autoplay; fullscreen" allowfullscreen title="Video" loading="lazy"></iframe>'
-      : m.video ? '<video src="' + e(m.video) + '" controls playsinline preload="metadata" poster="' + e(R.urlGambar(m.thumb, 720)) + '"></video>' : '';
+      : m.video ? '<video src="' + e(m.video) + '" controls playsinline preload="metadata" poster="' + e(R.urlGambar(m.thumb, 720)) + '" data-jejak-video="Reels #' + e(m.no) + '" data-jejak-d="' + e(m.judul) + '"></video>' : '';
+    Jejak.catat('LIHAT_MATERI', 'Reels #' + m.no, m.judul);
     var api = MR.UI.modal({ judul: 'Reels #' + m.no, sub: e(F.hari(m.tanggal)), lebar: true,
       isi: '<div class="detail-materi"><div class="video-bingkai">' + video + '</div><div class="dm-info"><span class="ak-st ' + sa[0] + '">' + e(sa[1]) + '</span><h3>' + e(m.judul) + '</h3>' +
         '<div class="chip-var"><span class="chip emas">' + ik('koin', 'kecil') + '+' + m.poin + ' Poin</span>' + (m.durasi ? '<span class="chip">' + ik('jam', 'kecil') + e(m.durasi) + '</span>' : '') + '<span class="chip">' + ik('pasir', 'kecil') + (m.terbuka ? 'Batas ' + e(m.batasLabel) : 'Lapor ditutup') + '</span></div>' +
@@ -332,7 +398,7 @@
   }
   function gantiAkun() {
     MR.UI.konfirmasi({ judul: 'Ganti akun?', pesan: 'Anda akan keluar dari akun ini di perangkat ini. Masuk lagi dengan mencari nama atau lewat Magic Link WhatsApp.', ok: 'Ya, ganti akun' }).then(function (ya) {
-      if (!ya) return; Sesi.hapus(); BOOT = null; perbaruiProfilTopbar(null); MR.Router.lupakan(); MR.Router.ke('masuk');
+      if (!ya) return; Jejak.keluar('Ganti akun'); Sesi.hapus(); BOOT = null; perbaruiProfilTopbar(null); MR.Router.lupakan(); MR.Router.ke('masuk');
     });
   }
   function unduhVideo(m, btn) {
@@ -358,6 +424,7 @@
   }
   function putarVideo(m) {
     if (!m) return;
+    Jejak.catat('PUTAR_VIDEO', 'Reels #' + m.no, m.judul);
     var id = driveId(m.video), isi = id ? '<div class="video-bingkai"><iframe src="https://drive.google.com/file/d/' + e(id) + '/preview" allow="autoplay; fullscreen" allowfullscreen title="Video"></iframe></div>'
       : '<div class="video-bingkai"><video src="' + e(m.video) + '" controls autoplay playsinline poster="' + e(R.urlGambar(m.thumb, 720)) + '"></video></div>';
     MR.UI.modal({ judul: 'Reels #' + m.no, sub: e(m.judul), sempit: true, isi: isi, kaki: '<button type="button" class="btn" data-tutup>Tutup</button><button type="button" class="btn hitam" id="unduh-modal">' + ik('unduh') + 'Unduh Video</button>' })
@@ -569,7 +636,7 @@
         var s = MR.UI.modal({ judul: 'Klaim Berhasil Dibuat', sempit: true,
           isi: '<div class="klaim-sukses"><div class="lencana-ok">' + ik('cek') + '</div><p style="margin-top:14px;font-weight:700">' + e(h.hadiah) + '</p><div class="kode">' + ik('tiket') + e(h.kode) + '</div>' +
             '<p class="redup" style="font-size:12.5px">Kirim draf WhatsApp ke Admin SHAHIB agar klaim segera diproses. Saldo sekarang <b>' + F.angka(h.saldo) + ' Poin</b>.</p></div>',
-          kaki: '<button type="button" class="btn" id="salin-kode">' + ik('salin') + 'Salin Kode</button>' + (h.wa.url ? '<a class="btn wa" href="' + e(h.wa.url) + '" target="_blank" rel="noopener">' + ik('wa') + 'Buka WhatsApp Admin</a>' : '') });
+          kaki: '<button type="button" class="btn" id="salin-kode">' + ik('salin') + 'Salin Kode</button>' + (h.wa.url ? '<a class="btn wa" href="' + e(h.wa.url) + '" target="_blank" rel="noopener" data-jejak="HUBUNGI_ADMIN" data-jejak-o="Konfirmasi klaim" data-jejak-d="' + e(h.kode) + '">' + ik('wa') + 'Buka WhatsApp Admin</a>' : '') });
         qs('#salin-kode', s.el).onclick = function () { var b = this; R.salin(h.wa.teks || h.kode).then(function () { R.sukses(b, 'Tersalin'); }); };
         if (h.wa.url) setTimeout(function () { W.open(h.wa.url, '_blank', 'noopener'); }, 900);
         MR.Router.muatUlang();
@@ -659,7 +726,7 @@
             return '<button type="button" data-a="anim" data-m="' + x[0] + '" class="' + (anim === x[0] ? 'aktif' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></section>' +
           '<section class="k masuk-3"><div class="info-magic" style="border:0;padding:0;background:none"><span class="bulat">' + ik('tautan') + '</span><div><b>Masuk lebih cepat</b><p>Simpan pesan Magic Link dari WhatsApp admin. Sekali ketuk, langsung masuk tanpa mencari nama.</p></div></div>' +
           (R.PWA.bisa() ? '<button type="button" class="btn emas lebar" data-a="pasang" style="margin-top:14px">' + ik('hp') + 'Pasang Aplikasi di Layar Utama</button>' : '') +
-          (wa ? '<a class="btn lebar" href="' + e(wa) + '" target="_blank" rel="noopener" style="margin-top:10px">' + ik('wa') + 'Hubungi Admin via WhatsApp</a>' : '') +
+          (wa ? '<a class="btn lebar" href="' + e(wa) + '" target="_blank" rel="noopener" style="margin-top:10px" data-jejak="HUBUNGI_ADMIN" data-jejak-o="Profil">' + ik('wa') + 'Hubungi Admin via WhatsApp</a>' : '') +
           '<button type="button" class="btn bahaya lebar" data-a="keluar" style="margin-top:10px">' + ik('keluar') + 'Keluar / Ganti Akun</button></section></div></div>';
         ctx.aksi({
           ubahBio: function () { ubahBiodata(me); },
@@ -832,7 +899,7 @@
           qs('#masuk-ok', k).onclick = function () {
             var dg = qs('#digit', k);
             MR.UI.kerja(this, function () { return API.panggil('member.pilih', { id: m.id, digit: dg ? dg.value : '' }); }, { form: k }).then(function (h) {
-              Sesi.simpan(h.token, qs('#ingat', k).checked); API.Cache.kosongkan();
+              Sesi.simpan(h.token, qs('#ingat', k).checked); API.Cache.kosongkan(); Jejak.masuk();
               MR.UI.toast('Selamat datang, ' + h.me.nama + '! 👋', 'ok'); MR.Router.ke('tugas');
             }).catch(function () { });
           };
@@ -876,12 +943,12 @@
         var m = new URLSearchParams(location.search).get('m');
         if (m) {
           return API.panggil('member.masuk', { m: m }).then(function (h) {
-            Sesi.simpan(h.token, true); API.Cache.kosongkan();
+            Sesi.simpan(h.token, true); API.Cache.kosongkan(); Jejak.masuk();
             history.replaceState(null, '', location.pathname + '#/tugas');
             setTimeout(function () { MR.UI.toast('Masuk lewat Magic Link berhasil. Selamat datang, ' + h.me.nama + '!', 'ok'); }, 400);
           }).catch(function (er) { history.replaceState(null, '', location.pathname + '#/masuk'); setTimeout(function () { MR.UI.galat(er, 'Magic Link'); }, 400); });
         }
-        if (Sesi.token) perbaruiProfilTopbar((API.lihatCache('member.boot', {}) || {}).me || null);
+        if (Sesi.token) { perbaruiProfilTopbar((API.lihatCache('member.boot', {}) || {}).me || null); Jejak.mulai(); }
         return null;
       }
     });

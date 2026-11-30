@@ -631,34 +631,91 @@
   }
 
   /* =================== AKUN ADMIN =================== */
+  var MODE_LOGIN = [
+    ['sandi', 'Sandi saja', 'kunci', 'Username/email + kata sandi. Tanpa pengaturan tambahan.'],
+    ['google', 'Google saja', 'perisai', 'Admin masuk dengan akun Google terdaftar. Superadmin tetap bisa memakai sandi sebagai cadangan.'],
+    ['keduanya', 'Google + sandi', 'users', 'Tombol Google dan form sandi tampil bersama. Paling fleksibel.']];
+  function sandiAcak(n) {
+    var h = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', a = new Uint32Array(n || 14), s = '';
+    (W.crypto || W.msCrypto).getRandomValues(a);
+    for (var i = 0; i < a.length; i++) s += h[a[i] % h.length];
+    return /\d/.test(s) && /[A-Za-z]/.test(s) ? s : sandiAcak(n);
+  }
+  function kartuLogin(L) {
+    var mode = L.mode || 'sandi', origin = location.origin;
+    return '<section class="kartu pad masuk mode-login"><div class="ml-kepala"><div><h3>' + ik('gembok') + ' Metode Login Admin</h3><p class="redup">Cara admin masuk ke konsol ini. Berlaku untuk login berikutnya — sesi yang sedang berjalan tidak terputus.</p></div>' +
+      '<span class="chip ' + (mode === 'sandi' ? '' : 'emas') + '">Aktif: ' + e(MODE_LOGIN.filter(function (m) { return m[0] === mode; })[0][1]) + '</span></div>' +
+      '<div class="ml-pilihan" role="radiogroup">' + MODE_LOGIN.map(function (m) {
+        return '<label class="ml-opsi"><input type="radio" name="mode" value="' + m[0] + '"' + (m[0] === mode ? ' checked' : '') + '><span class="ml-isi"><span class="ml-ik">' + ik(m[2]) + '</span><b>' + e(m[1]) + '</b><small>' + e(m[3]) + '</small></span></label>';
+      }).join('') + '</div>' +
+      '<div class="fld ml-cid" data-k="clientId"' + (mode === 'sandi' ? ' hidden' : '') + '><label>Google OAuth Client ID</label>' +
+        '<input class="inp mono" name="clientId" value="' + e(L.clientIdTersimpan || '') + '" placeholder="1234567890-xxxxxxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false">' +
+        '<small class="redup">Buat gratis di <b>Google Cloud Console → APIs &amp; Services → Credentials → Create credentials → OAuth client ID</b> (jenis <i>Web application</i>). Isi <b>Authorized JavaScript origins</b> dengan <code>' + e(origin) + '</code>. Langkah lengkap ada di PANDUAN-INSTALASI.md.</small><span class="galat"></span></div>' +
+      (mode !== 'sandi' && L.tanpaEmail && L.tanpaEmail.length ? '<div class="peringatan-dup" style="display:flex;margin-top:12px">' + ik('peringatan') + '<span><b>' + L.tanpaEmail.length + ' admin aktif belum punya email</b> (' + e(L.tanpaEmail.join(', ')) + ') — mereka tidak bisa masuk dengan Google sebelum emailnya diisi.</span></div>' : '') +
+      '<div class="ml-kaki"><small class="redup">' + ik('pesan', 'kecil') + ' Kode lupa sandi dikirim lewat Gmail pemilik Apps Script' + (L.kuotaEmail != null ? ' · sisa kuota hari ini <b>' + F.angka(L.kuotaEmail) + '</b> email' : '') + '.</small>' +
+      '<button type="button" class="btn hitam" data-a="simpanMode">' + ik('cek') + 'Simpan Metode Login</button></div></section>';
+  }
   MR.Router.daftar('akun', {
     judul: 'Akun Admin', kerangka: 'tabel',
     render: function (ctx) {
       return API.Q('adm.akun.list', {}, { segar: 30000 }).then(function (d) {
         if (ctx.basi()) return;
-        ctx.el.innerHTML = ADM.kepala('Pengaturan', 'Akun Admin', '<b>Superadmin</b>: semua menu termasuk pengaturan, WhatsApp, import & akun. <b>Admin</b>: operasional harian (verifikasi, input manual, poin, katalog, klaim, materi, member, CRM). Sandi disimpan sebagai hash + salt di Script Properties.',
+        var L = d.login || { mode: 'sandi' };
+        try { localStorage.setItem('rr_admin_login', JSON.stringify({ mode: L.mode, google: L.google, clientId: L.mode !== 'sandi' ? L.clientIdTersimpan || '' : '' })); } catch (x) { }
+        ctx.el.innerHTML = ADM.kepala('Pengaturan', 'Akun Admin', '<b>Superadmin</b>: semua menu termasuk pengaturan, WhatsApp, import & akun. <b>Admin</b>: operasional harian (verifikasi, input manual, poin, katalog, klaim, materi, member, aktivitas member). Sandi disimpan sebagai hash + salt di Script Properties.',
           '<button type="button" class="btn hitam" data-a="tambah">' + ik('user-plus') + 'Tambah Admin</button>') +
-          '<section class="kartu masuk">' + ADM.tabel(['Admin', 'Peran', 'Status', 'Login terakhir', 'Aksi'], d.rows.map(function (a) {
+          kartuLogin(L) +
+          '<section class="kartu masuk-2" style="margin-top:16px">' + ADM.tabel(['Admin', 'Email (login & Google)', 'Peran', 'Status', 'Login terakhir', 'Aksi'], d.rows.map(function (a) {
             return '<tr>' + ADM.td('Admin', '<div class="sel-orang">' + ADM.avatar(ADM.inisial(a.nama), a.peran === 'Superadmin' ? 'emas' : 'terang') + '<div><b>' + e(a.nama) + '</b><small class="mono">' + e(a.username) + '</small></div></div>', 'utama-m') +
+              ADM.td('Email', a.email ? '<small>' + e(a.email) + '</small>' : '<small class="redup">' + ik('peringatan', 'kecil') + ' belum diisi</small>') +
               ADM.td('Peran', '<span class="chip ' + (a.peran === 'Superadmin' ? 'emas' : '') + '">' + e(a.peran) + '</span>') + ADM.td('Status', ADM.chip(a.status)) + ADM.td('Login', '<small>' + e(a.login ? F.tglJam(a.login) : 'Belum pernah') + '</small>') +
-              ADM.td('Aksi', '<div style="display:flex;gap:6px"><button type="button" class="btn kecil" data-a="edit" data-id="' + e(a.id) + '">' + ik('edit') + 'Edit</button><button type="button" class="btn kecil" data-a="reset" data-id="' + e(a.id) + '">' + ik('kunci') + 'Reset Sandi</button></div>') + '</tr>';
-          })) + '</section><section class="kartu pad masuk-2" style="margin-top:16px;max-width:620px"><h3>' + ik('perisai') + ' Keamanan</h3><ul class="redup" style="font-size:13px;line-height:1.7;padding-left:18px;margin-top:8px"><li>5× salah sandi → akun terkunci 15 menit.</li><li>Sesi berakhir otomatis setelah 6 jam.</li><li>Reset sandi / nonaktifkan akun langsung mengeluarkan sesi aktifnya.</li><li>Lupa sandi Superadmin: jalankan <code>resetSandiAdmin()</code> di editor Apps Script.</li></ul></section>';
+              ADM.td('Aksi', '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn kecil" data-a="edit" data-id="' + e(a.id) + '">' + ik('edit') + 'Edit</button><button type="button" class="btn kecil" data-a="sandi" data-id="' + e(a.id) + '">' + ik('kunci') + 'Atur Sandi</button></div>') + '</tr>';
+          })) + '</section><section class="kartu pad masuk-3" style="margin-top:16px;max-width:680px"><h3>' + ik('perisai') + ' Keamanan</h3><ul class="redup" style="font-size:13px;line-height:1.7;padding-left:18px;margin-top:8px"><li>Login boleh memakai username <b>atau</b> email akun.</li><li>5× salah sandi → akun terkunci 15 menit.</li><li>Sesi berakhir otomatis setelah 6 jam.</li><li>Atur sandi / nonaktifkan akun langsung mengeluarkan sesi aktifnya.</li><li>Lupa sandi: tombol <b>Lupa kata sandi?</b> di halaman login mengirim kode 6 digit ke email akun (berlaku 15 menit, maks. 5 percobaan).</li><li>Mode <b>Google saja</b>: Superadmin tetap bisa masuk dengan sandi sebagai cadangan.</li><li>Darurat total: jalankan <code>resetSandiAdmin()</code> di editor Apps Script.</li></ul></section>';
         var byId = {}; d.rows.forEach(function (a) { byId[a.id] = a; });
+        var kartu = qs('.mode-login', ctx.el);
+        kartu.addEventListener('change', function (ev) { if (ev.target.name === 'mode') qs('.ml-cid', kartu).hidden = ev.target.value === 'sandi'; });
         function tampilSandi(h) {
-          if (!h.sandiSekali) return;
+          if (!h || !h.sandiSekali) return;
           var m = MR.UI.modal({ judul: 'Kata sandi untuk ' + h.username, sempit: true, isi: '<p class="redup" style="font-size:13px">Catat &amp; kirim lewat jalur aman. <b>Hanya tampil sekali.</b></p><div class="kartu pad" style="margin-top:12px;text-align:center;font:800 22px ui-monospace,monospace;letter-spacing:.06em">' + e(h.sandiSekali) + '</div>', kaki: '<button type="button" class="btn" id="salin-s">' + ik('salin') + 'Salin</button><button type="button" class="btn hitam" data-tutup>Sudah dicatat</button>', tanpaTutupLuar: true });
           qs('#salin-s', m.el).onclick = function () { var b = this; R.salin(h.sandiSekali).then(function () { R.sukses(b, 'Tersalin'); }); };
         }
         function form(a) {
           a = a || {};
           var m = MR.UI.modal({ judul: a.id ? 'Edit Admin' : 'Tambah Admin', sempit: true, isi: '<form class="form" onsubmit="return false">' + ADM.fld('Username', ADM.inp('username', a.username, 'autocapitalize="none" placeholder="huruf kecil, mis. verifikator2"'), 'username') + ADM.fld('Nama tampilan', ADM.inp('nama', a.nama), 'nama') +
-            ADM.fld('Peran', ADM.sel('peran', [['Admin', 'Admin (operasional)'], ['Superadmin', 'Superadmin']], a.peran || 'Admin'), 'peran', 'l3') + ADM.fld('Status', ADM.sel('status', [['Aktif', 'Aktif'], ['Nonaktif', 'Nonaktif']], a.status || 'Aktif'), 'status', 'l3') + '</form>',
+            ADM.fld('Email', ADM.inp('email', a.email, 'type="email" inputmode="email" autocapitalize="none" placeholder="nama@gmail.com"'), 'email', '', 'Dipakai untuk login (pengganti username), tombol Google, dan kode lupa sandi.') +
+            ADM.fld('Peran', ADM.sel('peran', [['Admin', 'Admin (operasional)'], ['Superadmin', 'Superadmin']], a.peran || 'Admin'), 'peran', 'l3') + ADM.fld('Status', ADM.sel('status', [['Aktif', 'Aktif'], ['Nonaktif', 'Nonaktif']], a.status || 'Aktif'), 'status', 'l3') +
+            (a.id ? '' : ADM.fld('Sandi awal (opsional)', '<input class="inp mono" name="sandiBaru" type="text" autocomplete="new-password" spellcheck="false" placeholder="kosongkan = dibuat acak">', 'sandiBaru', '', 'Minimal 10 karakter, huruf + angka. Bila dikosongkan, sistem membuat sandi acak yang tampil sekali.')) + '</form>',
             kaki: '<button type="button" class="btn" data-tutup>Batal</button><button type="button" class="btn hitam" id="ok-a">Simpan</button>' });
-          qs('#ok-a', m.el).onclick = function () { var x = ADM.ambil(m.el); x.id = a.id; ADM.simpan(this, 'adm.akun.simpan', x, { modal: m, form: qs('form', m.el), buang: /^adm\.akun/ }).then(tampilSandi).catch(function () { }); };
+          qs('#ok-a', m.el).onclick = function () { var x = ADM.ambil(m.el); x.id = a.id; if (!x.sandiBaru) delete x.sandiBaru; ADM.simpan(this, 'adm.akun.simpan', x, { modal: m, form: qs('form', m.el), buang: /^adm\.akun/ }).then(tampilSandi).catch(function () { }); };
+        }
+        function aturSandi(a) {
+          var m = MR.UI.modal({ judul: 'Atur sandi · ' + a.username, sub: 'Sandi lama langsung tidak berlaku & sesi aktifnya berakhir', sempit: true,
+            isi: '<form class="form" onsubmit="return false">' + ADM.fld('Sandi baru', '<div class="inp-aksi"><input class="inp mono" name="sandiBaru" type="text" autocomplete="new-password" spellcheck="false" placeholder="min. 10 karakter, huruf + angka"><button type="button" class="btn kecil" data-x="acak">' + ik('ulang') + 'Buat acak</button></div>', 'sandiBaru') +
+              '<p class="redup" style="font-size:12.5px;line-height:1.55">Kirim sandi ke admin lewat jalur aman (mis. WhatsApp pribadi). Admin bisa menggantinya sendiri lewat menu profil → <b>Ganti Kata Sandi</b>.</p></form>',
+            kaki: '<button type="button" class="btn" id="salin-sb">' + ik('salin') + 'Salin</button><button type="button" class="btn" data-tutup>Batal</button><button type="button" class="btn hitam" id="ok-s">' + ik('kunci') + 'Simpan Sandi</button>' });
+          var inp = qs('[name=sandiBaru]', m.el);
+          qs('[data-x=acak]', m.el).onclick = function () { inp.value = sandiAcak(14); inp.dispatchEvent(new Event('input', { bubbles: true })); };
+          qs('#salin-sb', m.el).onclick = function () { var b = this; if (inp.value) R.salin(inp.value).then(function () { R.sukses(b, 'Tersalin'); }); };
+          qs('#ok-s', m.el).onclick = function () {
+            if (!inp.value.trim()) { MR.UI.tandaiGalat(qs('form', m.el), { sandiBaru: 'Isi atau buat acak' }); return; }
+            ADM.simpan(this, 'adm.akun.simpan', { id: a.id, username: a.username, nama: a.nama, peran: a.peran, status: a.status, sandiBaru: inp.value.trim() }, { modal: m, form: qs('form', m.el), buang: /^adm\.akun/ }).catch(function () { });
+          };
+          setTimeout(function () { inp.focus(); }, 60);
         }
         ctx.aksi({
-          tambah: function () { form(null); }, edit: function (t) { form(byId[t.dataset.id]); },
-          reset: function (t) { var a = byId[t.dataset.id]; MR.UI.konfirmasi({ judul: 'Reset sandi ' + a.username + '?', pesan: 'Sandi lama langsung tidak berlaku dan sesi aktifnya berakhir.', ok: 'Reset Sandi' }).then(function (ya) { if (ya) ADM.simpan(t, 'adm.akun.simpan', { id: a.id, username: a.username, nama: a.nama, peran: a.peran, status: a.status, resetSandi: true }, { buang: /^adm\.akun/ }).then(tampilSandi).catch(function () { }); }); }
+          tambah: function () { form(null); }, edit: function (t) { form(byId[t.dataset.id]); }, sandi: function (t) { aturSandi(byId[t.dataset.id]); },
+          simpanMode: function (t) {
+            var x = ADM.ambil(kartu), mode = x.mode || 'sandi';
+            if (mode !== 'sandi' && !x.clientId) { MR.UI.tandaiGalat(kartu, { clientId: 'Wajib untuk login Google' }); return; }
+            var lanjut = mode === 'google' ? MR.UI.konfirmasi({ judul: 'Aktifkan "Google saja"?', pesan: 'Admin biasa hanya bisa masuk dengan akun Google yang emailnya terdaftar. Superadmin tetap bisa memakai sandi. Pastikan email semua admin sudah diisi dan Client ID sudah diuji.', ok: 'Ya, aktifkan' }) : Promise.resolve(true);
+            lanjut.then(function (ya) {
+              if (!ya) return;
+              ADM.simpan(t, 'adm.loginmode.simpan', { mode: mode, clientId: mode === 'sandi' ? '' : x.clientId }, { form: kartu, buang: /^adm\.akun/ }).then(function (h) {
+                var li = (h && h.login) || {};
+                try { localStorage.setItem('rr_admin_login', JSON.stringify({ mode: li.mode, google: li.google, clientId: li.mode !== 'sandi' ? li.clientIdTersimpan || '' : '' })); } catch (y) { }
+              }).catch(function () { });
+            });
+          }
         });
       });
     }

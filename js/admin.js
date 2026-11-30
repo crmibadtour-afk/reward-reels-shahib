@@ -112,7 +112,7 @@
     ['Ikhtisar', [['dashboard', 'Dashboard', 'dashboard'], ['verifikasi', 'Verifikasi Cepat', 'pindai', 'menunggu']]],
     ['Verifikasi & Laporan', [['manual', 'Input Laporan Manual', 'papan']]],
     ['Poin & Reward', [['poin', 'Penyesuaian Poin', 'koin'], ['promo', 'Pengaturan Poin & Promo', 'toa'], ['tier', 'Tier & Periode Syiar', 'medali'], ['katalog', 'Katalog Hadiah', 'hadiah'], ['klaim', 'Klaim Reward', 'paket', 'klaim']]],
-    ['Konten & Member', [['materi', 'Materi Video Reels', 'video'], ['tugas', 'Tugas Tambahan', 'bintang', 'tugas'], ['member', 'Kelola Member', 'users']]],
+    ['Konten & Member', [['materi', 'Materi Video Reels', 'video'], ['tugas', 'Tugas Tambahan', 'bintang', 'tugas'], ['member', 'Kelola Member', 'users'], ['aktivitas', 'Aktivitas Member', 'mata']]],
     ['Pengaturan', [['aturan', 'Aturan Lapor & Waktu', 'jam'], ['wa', 'Pusat WhatsApp', 'pesan', 'notifGagal'], ['tampilan', 'Tampilan & Klasemen', 'palet'], ['audit', 'Ekspor & Audit Log', 'audit'], ['akun', 'Akun Admin', 'kunci', null, true]]]
   ];
   var JUDUL = {}; MENU.forEach(function (g) { g[1].forEach(function (m) { JUDUL[m[0]] = [g[0], m[1]]; }); });
@@ -139,9 +139,7 @@
     clearInterval(tSesi);
     var t = function () {
       var exp = Number(LS.get('rr_admin_exp') || 0), s = F.sisa(new Date(exp).toISOString());
-      var el = qs('#chip-sesi span');
-      if (!s) { if (Sesi.token) { Sesi.habis({ message: 'Sesi admin berakhir' }); } return; }
-      el.textContent = 'Sesi aktif: ' + (s.hari * 24 + s.jam) + 'j ' + s.menit + 'm';
+      if (!s && Sesi.token) Sesi.habis({ message: 'Sesi admin berakhir' });   // tetap cek kedaluwarsa, tanpa chip di layar
     };
     t(); tSesi = setInterval(t, 30000);
   }
@@ -206,34 +204,124 @@
     if (ADM.me && !ADM.me.super && ['akun'].indexOf(r.id) > -1) { MR.UI.toast('Menu ini khusus Superadmin.', 'warn'); MR.Router.ke('dashboard', true); return true; }
   };
 
-  /* =================== LOGIN =================== */
+  /* =================== LOGIN =================== *
+   * Mode diatur Superadmin (Akun Admin → Metode Login): sandi | google | keduanya.
+   * Info mode disimpan di perangkat agar layar login langsung tampil benar, lalu dicek ulang diam-diam. */
+  var GSI = null;
+  function muatGoogle() {
+    if (GSI) return GSI;
+    GSI = new Promise(function (ok, gagal) {
+      if (W.google && W.google.accounts && W.google.accounts.id) return ok();
+      var s = D.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.defer = true;
+      s.onload = function () { ok(); }; s.onerror = function () { GSI = null; s.remove(); gagal(new Error('Skrip Google gagal dimuat')); };
+      D.head.appendChild(s);
+    });
+    return GSI;
+  }
+  function infoLogin() { try { return JSON.parse(LS.get('rr_admin_login') || 'null') || { mode: 'sandi' }; } catch (x) { return { mode: 'sandi' }; } }
+  function portalUrl() { return location.href.split('#')[0].split('?')[0].replace(/admin\.html$/, ''); }
+  function loginBerhasil(h) {
+    Sesi.simpan(h.token, true); LS.set('rr_admin_exp', String(h.exp)); API.Cache.kosongkan();
+    ADM.me = h.me; mulaiShell(); MR.UI.toast('Selamat datang, ' + h.me.nama + '.', 'ok');
+    if (!location.hash || location.hash === '#/' || location.hash === '#/login') MR.Router.ke('dashboard', true);
+    MR.Router.tampilkan();
+  }
   function tampilLogin() {
     tampilShell(false);
-    var L = qs('#login');
+    var L = qs('#login'), info = infoLogin(), bukaSandi = false;
     var brand = {}; try { brand = JSON.parse(localStorage.getItem('rr_brand') || '{}') || {}; } catch (x) { }
     L.innerHTML = '<div class="login-admin"><section class="kiri"><div style="display:flex;align-items:center;gap:12px"><img data-app="logo"' + (R.logoTampil(Object.keys(brand).length ? brand : null) ? ' src="' + e(R.logoTampil(Object.keys(brand).length ? brand : null)) + '"' : '') + ' alt="" style="width:46px;height:46px;border-radius:14px;object-fit:contain"><div><b style="color:var(--emas-terang);letter-spacing:.06em;text-transform:uppercase" data-app="org">' + e(brand.APP_ORG || 'SHAHIB Travel') + '</b><br><small style="color:rgba(244,239,230,.6);letter-spacing:.16em;font-size:10.5px;font-weight:700">ADMIN CONSOLE</small></div></div>' +
       '<div><h1>Kelola syiar reels, poin, dan hadiah dalam satu konsol.</h1><p>Verifikasi ratusan laporan per hari dengan Quick Review, atur promo poin dinamis, dan kirim notifikasi WhatsApp otomatis.</p>' +
       '<div class="fitur"><div>' + ik('pindai') + 'Verifikasi cepat & persetujuan massal</div><div>' + ik('toa') + 'Poin dinamis: standar, promo berbatas waktu, override per video</div><div>' + ik('perisai') + 'Audit lengkap & data aman di Script Properties</div></div></div>' +
       '<small style="color:rgba(244,239,230,.45)">Reward Content Reels · SHAHIB IbadTour</small></section>' +
-      '<section class="kanan"><form class="form" id="form-login" onsubmit="return false" style="grid-template-columns:1fr"><div class="fld"><span class="eyebrow" style="display:inline-flex;align-items:center;gap:7px;font:800 11px var(--f-isi);letter-spacing:.14em;color:var(--merek-tua);text-transform:uppercase">' + ik('gembok') + 'Akses Terbatas</span><h2 style="font-size:26px;margin-top:6px">Masuk Admin Console</h2><p class="redup" style="font-size:13px;margin-top:4px">Sesi berlaku maksimal 6 jam.</p></div>' +
-      ADM.fld('Username', '<input class="inp" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="admin">', 'username') +
-      ADM.fld('Kata sandi', '<input class="inp" type="password" name="password" autocomplete="current-password" placeholder="••••••••••">', 'password') +
-      '<div class="fld"><button type="submit" class="btn hitam lebar tinggi" id="btn-login">Masuk ke Konsol ' + ik('panah-kanan') + '</button></div>' +
-      (API.demo ? '<div class="demo-info">' + ik('info', 'kecil') + ' <b>Mode demo:</b> username <b>admin</b> · sandi <b>demo12345</b> (Superadmin), atau <b>verifikator</b> · <b>demo12345</b> (Admin).</div>' : '') +
-      '<p class="redup" style="font-size:12px;margin-top:14px">Lupa sandi? Superadmin menjalankan <code>resetSandiAdmin()</code> di editor Apps Script.</p></form></section></div>';
-    var f = qs('#form-login', L);
-    f.addEventListener('submit', function () {
-      var d = ADM.ambil(f), btn = qs('#btn-login', f);
-      if (!d.username || !d.password) { MR.UI.tandaiGalat(f, { username: !d.username ? 'Wajib' : undefined, password: !d.password ? 'Wajib' : undefined }); return; }
-      var portal = location.href.split('#')[0].split('?')[0].replace(/admin\.html$/, '');
-      MR.UI.kerja(btn, function () { return API.panggil('admin.login', { username: d.username, password: d.password, portalUrl: portal }, { abaikanAuth: true }); }, { form: f }).then(function (h) {
-        Sesi.simpan(h.token, true); LS.set('rr_admin_exp', String(h.exp)); API.Cache.kosongkan();
-        ADM.me = h.me; mulaiShell(); MR.UI.toast('Selamat datang, ' + h.me.nama + '.', 'ok');
-        if (!location.hash || location.hash === '#/' || location.hash === '#/login') MR.Router.ke('dashboard', true);
-        MR.Router.tampilkan();
-      }).catch(function () { });
+      '<section class="kanan"><div class="login-kotak" id="login-kotak"></div></section></div>';
+    var kot = qs('#login-kotak', L);
+    function gambar() {
+      var g = info.mode !== 'sandi' && !!info.clientId, hanyaG = info.mode === 'google' && g, tampilForm = !hanyaG || bukaSandi;
+      kot.innerHTML = '<div class="fld"><span class="eyebrow" style="display:inline-flex;align-items:center;gap:7px;font:800 11px var(--f-isi);letter-spacing:.14em;color:var(--merek-tua);text-transform:uppercase">' + ik('gembok') + 'Akses Terbatas</span><h2 style="font-size:26px;margin-top:6px">Masuk Admin Console</h2><p class="redup" style="font-size:13px;margin-top:4px">Sesi berlaku maksimal 6 jam.</p></div>' +
+        (g ? '<div class="login-google"><div class="g-tombol" id="g-tombol"><span class="g-muat"><i class="putar"></i>Menyiapkan tombol Google…</span></div><small class="redup">Gunakan akun Google yang emailnya terdaftar sebagai admin.</small></div>' : '') +
+        (g && tampilForm ? '<div class="login-atau"><span>' + (hanyaG ? 'cadangan Superadmin' : 'atau dengan kata sandi') + '</span></div>' : '') +
+        (tampilForm ? '<form class="form" id="form-login" onsubmit="return false" style="grid-template-columns:1fr">' +
+          ADM.fld('Username atau email', '<input class="inp" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="admin atau nama@email.com">', 'username') +
+          ADM.fld('Kata sandi', '<input class="inp" type="password" name="password" autocomplete="current-password" placeholder="••••••••••">', 'password') +
+          '<div class="fld"><button type="submit" class="btn hitam lebar tinggi" id="btn-login">Masuk ke Konsol ' + ik('panah-kanan') + '</button></div>' +
+          '<div class="fld login-lupa"><button type="button" class="tautan" data-x="lupa">' + ik('kunci', 'kecil') + 'Lupa kata sandi?</button></div>' +
+          (hanyaG ? '<p class="redup" style="font-size:12px">Mode login Google aktif — kata sandi hanya berlaku untuk akun Superadmin.</p>' : '') +
+          (API.demo ? '<div class="demo-info">' + ik('info', 'kecil') + ' <b>Mode demo:</b> username <b>admin</b> · sandi <b>demo12345</b> (Superadmin), atau <b>verifikator</b> · <b>demo12345</b> (Admin).</div>' : '') +
+          '</form>'
+          : '<button type="button" class="btn hantu lebar login-cadangan" data-x="sandi">' + ik('kunci') + 'Masuk dengan sandi (khusus Superadmin)</button>');
+      var f = qs('#form-login', kot);
+      if (f) f.addEventListener('submit', function () {
+        var d = ADM.ambil(f), btn = qs('#btn-login', f);
+        if (!d.username || !d.password) { MR.UI.tandaiGalat(f, { username: !d.username ? 'Wajib' : undefined, password: !d.password ? 'Wajib' : undefined }); return; }
+        MR.UI.kerja(btn, function () { return API.panggil('admin.login', { username: d.username, password: d.password, portalUrl: portalUrl() }, { abaikanAuth: true }); }, { form: f }).then(loginBerhasil).catch(function () { });
+      });
+      if (g) pasangGoogle();
+      if (W.innerWidth > 860 && f) setTimeout(function () { var i = qs('[name=username]', f); if (i && !MR.UI.adaLapis()) i.focus(); }, 100);
+    }
+    function pasangGoogle() {
+      var el = qs('#g-tombol', kot); if (!el) return;
+      muatGoogle().then(function () {
+        if (!el.isConnected) return;
+        W.google.accounts.id.initialize({ client_id: info.clientId, callback: function (r) { masukGoogle(r && r.credential, el); }, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true, context: 'signin' });
+        el.innerHTML = '';
+        W.google.accounts.id.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', logo_alignment: 'left', width: Math.max(220, Math.min(380, kot.clientWidth || 320)), locale: 'id' });
+      }).catch(function () { el.innerHTML = '<span class="g-gagal">' + ik('wifi-mati', 'kecil') + 'Tombol Google gagal dimuat. Periksa koneksi lalu muat ulang halaman.</span>'; });
+    }
+    function masukGoogle(cred, el) {
+      if (!cred) return;
+      el.classList.add('memuat'); MR.Muat.mulai();
+      API.panggil('admin.google', { credential: cred, portalUrl: portalUrl() }, { abaikanAuth: true, diam: true }).then(loginBerhasil)
+        .catch(function (er) { MR.UI.galat(er, 'Login Google'); })
+        .then(function () { MR.Muat.selesai(); el.classList.remove('memuat'); });
+    }
+    kot.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-x]'); if (!b) return;
+      if (b.dataset.x === 'sandi') { bukaSandi = true; gambar(); var i = qs('[name=username]', kot); if (i) i.focus(); }
+      else if (b.dataset.x === 'lupa') { var u = qs('[name=username]', kot); lupaSandi(u ? u.value.trim() : '', function (id) { var x = qs('[name=username]', kot); if (x) { x.value = id; qs('[name=password]', kot).focus(); } }); }
     });
-    if (W.innerWidth > 860) setTimeout(function () { var i = qs('[name=username]', f); if (i) i.focus(); }, 100);
+    gambar();
+    /* cek ulang mode login di latar — bila Superadmin mengubahnya, layar ikut berubah */
+    API.panggil('admin.info', {}, { diam: true, baca: true, abaikanAuth: true }).then(function (d) {
+      if (!d) return; LS.set('rr_admin_login', JSON.stringify(d));
+      if (d.mode !== info.mode || d.clientId !== info.clientId) { info = d; if (!Sesi.token && L.isConnected && !L.hidden) gambar(); }
+    }).catch(function () { });
+  }
+  /** Lupa sandi: 1) minta kode ke email akun · 2) isi kode + sandi baru */
+  function lupaSandi(idAwal, selesai) {
+    var id = '';
+    var m = MR.UI.modal({ judul: 'Lupa kata sandi', sub: 'Kode 6 digit dikirim ke email akun admin', sempit: true,
+      isi: '<form class="form" id="f-lupa1" onsubmit="return false">' + ADM.fld('Username atau email akun', '<input class="inp" name="id" autocomplete="username" autocapitalize="none" spellcheck="false" value="' + e(idAwal || '') + '">', 'id') +
+        '<p class="redup" style="font-size:12.5px;line-height:1.55">Kode hanya dikirim bila akun memiliki email. Akun tanpa email: minta Superadmin mengatur sandi baru di menu <b>Akun Admin</b>.</p></form>' +
+        '<form class="form" id="f-lupa2" onsubmit="return false" hidden><div class="info-kirim" id="info-kirim"></div>' +
+        ADM.fld('Kode 6 digit', '<input class="inp kode-otp" name="kode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">', 'kode') +
+        ADM.fld('Sandi baru', '<input class="inp" type="password" name="baru" autocomplete="new-password" placeholder="min. 10 karakter, huruf + angka">', 'baru') +
+        ADM.fld('Ulangi sandi baru', '<input class="inp" type="password" name="ulang" autocomplete="new-password">', 'ulang') +
+        '<button type="button" class="tautan" data-x="ulang">' + ik('ulang', 'kecil') + 'Kirim ulang kode</button></form>',
+      kaki: '<button type="button" class="btn" data-tutup>Batal</button><button type="button" class="btn hitam" id="lupa-ok">' + ik('kirim') + 'Kirim Kode</button>' });
+    var f1 = qs('#f-lupa1', m.el), f2 = qs('#f-lupa2', m.el), ok = qs('#lupa-ok', m.el);
+    function minta() {
+      id = ADM.ambil(f1).id;
+      if (!id) { MR.UI.tandaiGalat(f1, { id: 'Wajib' }); return; }
+      MR.UI.kerja(ok, function () { return API.panggil('admin.lupa', { id: id }, { abaikanAuth: true }); }, { form: f1 }).then(function (d) {
+        f1.hidden = true; f2.hidden = false;
+        qs('#info-kirim', f2).innerHTML = ik('pesan') + '<span>' + e((d && d._pesan) || 'Kode dikirim bila akun terdaftar dan memiliki email.') + '</span>';
+        ok.innerHTML = ik('kunci') + 'Simpan Sandi Baru';
+        setTimeout(function () { qs('[name=kode]', f2).focus(); }, 60);
+      }).catch(function () { });
+    }
+    function simpan() {
+      var d = ADM.ambil(f2);
+      if (d.baru !== d.ulang) { MR.UI.tandaiGalat(f2, { ulang: 'Tidak sama dengan sandi baru' }); return; }
+      MR.UI.kerja(ok, function () { return API.panggil('admin.resetKode', { id: id, kode: d.kode, baru: d.baru }, { abaikanAuth: true }); }, { form: f2 }).then(function (h) {
+        m.tutup(true); MR.UI.toast((h && h._pesan) || 'Kata sandi baru tersimpan.', 'ok', { judul: 'Sandi diganti' });
+        if (selesai) selesai((h && h.username) || id);
+      }).catch(function () { });
+    }
+    ok.onclick = function () { if (f2.hidden) minta(); else simpan(); };
+    f1.addEventListener('submit', minta); f2.addEventListener('submit', simpan);
+    qs('[data-x=ulang]', f2).onclick = function () { f2.hidden = true; f1.hidden = false; ok.innerHTML = ik('kirim') + 'Kirim Kode'; };
+    setTimeout(function () { var i = qs('[name=id]', f1); if (i) i.focus(); }, 60);
   }
   function mulaiShell() {
     tampilShell(true); bangunSidebar(); pasangProfil(); detakSesi(); ADM.lonceng(false);
@@ -324,7 +412,7 @@
             '<div class="baris-bawah"><span class="no-bulat" style="width:38px;height:38px">' + ik('cek') + '</span><div class="tumbuh"><b>' + F.angka(ev.memberPromo) + ' member sudah menerima bonus</b><small>' + F.angka(ev.laporanPromo) + ' laporan promo disetujui · +' + F.angka(ev.bonusPoin) + ' poin tambahan</small></div><a class="btn hitam kecil" href="#/promo">' + ik('slider') + 'Atur Promo Poin</a></div></section>'
             : '<section class="event-k mati masuk-2"><span class="chip">' + ik('api') + 'Event Poin Dinamis</span><h2>Belum ada promo poin aktif</h2><p class="redup">Jadwalkan promo berbatas waktu (mis. +3 poin selama 3 hari) untuk mendongkrak partisipasi.</p><div style="margin-top:14px"><a class="btn hitam" href="#/promo">' + ik('plus') + 'Jadwalkan Promo</a></div></section>') +
           (m ? '<section class="kartu pad masuk-3"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="label-kecil">' + ik('video', 'kecil') + ' Materi Tayang Hari Ini</span>' + ADM.sumber(m.sumberPoin, m.poin) + '</div>' +
-            '<div style="display:flex;gap:12px;margin-top:12px"><img src="' + e(m.thumb) + '" alt="" style="width:66px;height:96px;border-radius:12px;object-fit:cover;flex:none"><div class="tumbuh"><small class="label-kecil" style="color:var(--merek-tua)">Reels #' + e(m.no) + '</small><b style="display:block;font-size:14.5px;line-height:1.35;margin-top:4px">' + e(m.judul) + '</b>' +
+            '<div style="display:flex;gap:12px;margin-top:12px"><img src="' + e(R.urlGambar(m.thumb, 300) || 'assets/thumb-materi.svg') + '" data-kosong="assets/thumb-materi.svg" alt="" style="width:66px;height:96px;border-radius:12px;object-fit:cover;flex:none;background:var(--kartu-2)"><div class="tumbuh"><small class="label-kecil" style="color:var(--merek-tua)">Reels #' + e(m.no) + '</small><b style="display:block;font-size:14.5px;line-height:1.35;margin-top:4px">' + e(m.judul) + '</b>' +
             '<small class="redup" style="display:block;margin-top:6px;font-size:12px">' + ik('unduh', 'kecil') + ' ' + F.angka(m.unduh) + '× diunduh · ' + ik('salin', 'kecil') + ' ' + F.angka(m.salin) + '× caption</small></div></div>' +
             '<div style="display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px;border-radius:14px;background:var(--kartu-2);border:1px solid var(--garis)"><div class="avatar emas" style="--uk:44px;font-size:12px">' + m.persen + '%</div><div class="tumbuh"><b style="font-size:13.5px">' + F.angka(m.laporan) + ' / ' + F.angka(k.memberAktif) + ' Member Syiar</b><small class="redup" style="display:block;font-size:11.5px">Telah submit laporan</small></div><a class="btn kecil" href="#/materi">Lihat Materi</a></div></section>'
             : '<section class="kartu pad">' + MR.UI.kosong('Belum ada materi hari ini', 'Unggah materi video di menu Materi Video Reels.', '<a class="btn hitam kecil" href="#/materi">' + ik('plus') + 'Tambah Materi</a>') + '</section>') + '</div>' +
@@ -502,10 +590,10 @@
         var kiri = '';
         if (st.langkah === 1) {
           kiri = '<section class="kartu pad" style="margin-top:14px"><h2 style="font-size:17px;margin-bottom:12px">Pilih materi yang dilaporkan</h2>' + materi.slice(0, 14).map(function (m) {
-            return '<label class="materi-baris item-klik" style="border-radius:16px;cursor:pointer;' + (m.id === st.materi ? 'box-shadow:0 0 0 2px var(--emas);background:rgba(212,175,55,.06)' : '') + '"><input type="radio" name="mtr" value="' + e(m.id) + '" data-a="materi"' + (m.id === st.materi ? ' checked' : '') + ' style="accent-color:#0E0E10"><img src="' + e(m.thumbUrl) + '" alt=""><div class="tumbuh"><b>#' + e(m.no) + ' ' + e(m.judul) + '</b><small>' + e(F.hari(m.tanggal)) + ' · ' + m.laporan + ' laporan</small><div class="meta">' + ADM.sumber(m.sumberPoin, m.poin) + ADM.chip(m.status) + '</div></div></label>';
+            return '<label class="materi-baris item-klik" style="border-radius:16px;cursor:pointer;' + (m.id === st.materi ? 'box-shadow:0 0 0 2px var(--emas);background:rgba(212,175,55,.06)' : '') + '"><input type="radio" name="mtr" value="' + e(m.id) + '" data-a="materi"' + (m.id === st.materi ? ' checked' : '') + ' style="accent-color:#0E0E10"><img src="' + e(R.urlGambar(m.thumbUrl, 300) || 'assets/thumb-materi.svg') + '" data-kosong="assets/thumb-materi.svg" alt=""><div class="tumbuh"><b>#' + e(m.no) + ' ' + e(m.judul) + '</b><small>' + e(F.hari(m.tanggal)) + ' · ' + m.laporan + ' laporan</small><div class="meta">' + ADM.sumber(m.sumberPoin, m.poin) + ADM.chip(m.status) + '</div></div></label>';
           }).join('') + '<div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="btn hitam" data-a="ke" data-l="2">Lanjut Pilih Member ' + ik('panah-kanan') + '</button></div></section>';
         } else if (st.langkah === 2) {
-          kiri = (mat ? '<section class="kartu pad" style="margin-top:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><img src="' + e(mat.thumbUrl) + '" alt="" style="width:58px;height:80px;border-radius:12px;object-fit:cover"><div class="tumbuh"><span class="chip hitam">Reels #' + e(mat.no) + '</span> <small class="redup">Tayang: ' + e(F.tgl(mat.tanggal)) + '</small><b style="display:block;font-size:17px;margin-top:4px">' + e(mat.judul) + '</b>' +
+          kiri = (mat ? '<section class="kartu pad" style="margin-top:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><img src="' + e(R.urlGambar(mat.thumbUrl, 300) || 'assets/thumb-materi.svg') + '" data-kosong="assets/thumb-materi.svg" alt="" style="width:58px;height:80px;border-radius:12px;object-fit:cover"><div class="tumbuh"><span class="chip hitam">Reels #' + e(mat.no) + '</span> <small class="redup">Tayang: ' + e(F.tgl(mat.tanggal)) + '</small><b style="display:block;font-size:17px;margin-top:4px">' + e(mat.judul) + '</b>' +
             '<div class="peringatan-dup" style="background:var(--ok-bg);color:var(--ok);margin-top:10px;padding:10px 12px">' + ik('cek-bulat') + '<div><b>Status: Disetujui Otomatis</b><br><small>Melewati antrean Quick Review · log audit atas nama ' + e(ADM.me ? ADM.me.nama : 'admin') + '</small></div></div></div><button type="button" class="btn kecil" data-a="ke" data-l="1">' + ik('ulang') + 'Ganti Materi</button></section>' : '') +
             '<section class="kartu bar-filter" style="margin-top:14px;flex-direction:column;align-items:stretch"><div style="display:flex;gap:10px;flex-wrap:wrap"><div class="cari">' + ik('cari') + '<input class="inp" data-f="cari" placeholder="Cari nama member, kota, atau ID…" value="' + e(st.cari || '') + '"></div>' +
             ADM.sel('kota', [['', 'Semua kota (' + member.length + ' member)']].concat(Object.keys(kota).sort().map(function (k) { return [k, k]; })), st.kota || '', 'data-f="kota"') + '</div>' +

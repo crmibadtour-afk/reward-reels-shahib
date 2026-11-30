@@ -1,6 +1,6 @@
 # Reward Content Reels — SHAHIB IbadTour
 
-Portal member, leaderboard, dan Admin Console untuk program **syiar Reels** SHAHIB IbadTour (v1.3.0). Member mengunduh materi video harian, memposting di WA Story, lalu melapor dengan screenshot. Admin memverifikasi laporan dan poin terkumpul otomatis. Poin bisa ditukar hadiah lewat WhatsApp.
+Portal member, leaderboard, dan Admin Console untuk program **syiar Reels** SHAHIB IbadTour (v1.4.0). Member mengunduh materi video harian, memposting di WA Story, lalu melapor dengan screenshot. Admin memverifikasi laporan dan poin terkumpul otomatis. Poin bisa ditukar hadiah lewat WhatsApp.
 
 - **Portal Member**: `index.html`. Mobile-first (360–420 px) sampai desktop, bisa dipasang sebagai aplikasi (PWA).
 - **Admin Console**: `admin.html`.
@@ -32,7 +32,8 @@ Portal member, leaderboard, dan Admin Console untuk program **syiar Reels** SHAH
 - Semua kolom gambar: unggah file dengan atur posisi + zoom dan panduan ukuran, tersimpan ke Drive. Kategori poin & hadiah bisa diketik bebas dan dikelola.
 - **Kelola Member** satu menu bertab: Member (tambah/edit/nonaktifkan/hapus permanen), Kontak & CRM, Import CSV (template mengikuti biodata).
 - **Tier & Periode Syiar**: tier dinamis (nama, poin minimal, warna, ikon, keuntungan) dan periode poin (reset per periode + arsip peringkat).
-- Ekspor Excel/PDF, Audit Log, dan Akun Admin (Superadmin/Admin).
+- **Aktivitas Member**: siapa masuk portal, kapan, lewat perangkat apa, dan apa yang dilakukan (unduh, salin caption, putar, lapor, klaim). Ringkasan per member, riwayat, daftar belum aktif, CSV, retensi 90 hari.
+- Ekspor Excel/PDF, Audit Log, dan Akun Admin (Superadmin/Admin): login **username atau email**, metode **Sandi / Google / Google + sandi** (Superadmin selalu punya cadangan sandi), Atur Sandi oleh Superadmin, lupa sandi dengan kode email.
 
 ## Struktur
 
@@ -40,13 +41,13 @@ Portal member, leaderboard, dan Admin Console untuk program **syiar Reels** SHAH
 index.html · admin.html · manifest.webmanifest · sw.js
 css/   responsif.css (mesin gerak & layout) · tema.css (hitam-emas) · member.css · admin.css
 js/    config.js (URL /exec) · data.js (cache SWR + batch) · responsif.js (router instan)
-       bantu.js · member.js · admin.js · admin-poin.js · admin-sistem.js · admin-gambar.js · admin-tugas.js · admin-member.js · admin-tier.js · ikon.js (Lucide)
+       bantu.js · member.js · admin.js · admin-poin.js · admin-sistem.js · admin-gambar.js · admin-tugas.js · admin-member.js · admin-tier.js · admin-aktivitas.js · ikon.js (Lucide)
 assets/ logo, ikon/ (ikon PWA — ganti dengan hasil "Buat ikon dari logo"), gambar demo
 ```
 
 ## Konfigurasi
 
-Hanya satu nilai yang perlu diisi, yaitu `js/config.js` → `GAS_URL` (URL `/exec` Web App Apps Script). Token Fonnte, hash sandi, dan rahasia sesi disimpan di **Script Properties** Apps Script, tidak di repo ini.
+Hanya satu nilai yang perlu diisi, yaitu `js/config.js` → `GAS_URL` (URL `/exec` Web App Apps Script). Token Fonnte, hash sandi, rahasia sesi, dan Google Client ID disimpan di **Script Properties** Apps Script, tidak di repo ini.
 
 Panduan lengkap ada di **PANDUAN-INSTALASI.md**.
 
